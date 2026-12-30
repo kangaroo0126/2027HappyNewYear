@@ -98,6 +98,25 @@
   #land { position: fixed; z-index: -1; left: 0; bottom: 0; width: 100%; height: 26vh; pointer-events: none; }
   .m1 { fill: #a9cdb4; } .m2 { fill: #7fb08a; } .m3 { fill: #558a68; }
   html[data-theme="sunset"] .m1 { fill: #8a5c72; } html[data-theme="sunset"] .m2 { fill: #5d4460; } html[data-theme="sunset"] .m3 { fill: #34324a; }
+
+  /* ===== 簡約線條版介面 ===== */
+  body { letter-spacing: .02em; }
+  h1 { font-weight: 600; }
+  button { background: #2f4a3a; border: 1.5px solid #2f4a3a; box-shadow: none; border-radius: 12px; font-weight: 600; }
+  button:active { transform: scale(.97); }
+  button.ghost { background: #fff; color: #2f4a3a; border: 1.5px solid #c9d3c4; }
+  button.on, button.ghost.on { background: #2f4a3a; border-color: #2f4a3a; color: #fff; }
+  button:focus-visible, input:focus, textarea:focus { outline: 2px solid var(--orange); outline-offset: 1px; }
+  input, textarea { border: 1.5px solid #c9d3c4; border-radius: 12px; }
+  .card, #tools, #log { background: #fffffff0; border: 1.5px solid #2f4a3a33; box-shadow: none; border-radius: 16px; }
+  .player { background: #ffffffe6; border: 1.5px solid #2f4a3a22; }
+  .player.drawing { border-color: var(--orange); }
+  canvas.board { border: 1.5px solid #2f4a3a55; box-shadow: none; border-radius: 12px; }
+  #timer { height: 4px; }
+  #sun { box-shadow: none !important; background: transparent !important; border: 2px solid var(--head); opacity: .4; }
+  #land path { fill: none !important; stroke: var(--head); stroke-width: 1.5; opacity: .35; vector-effect: non-scaling-stroke; }
+  .gift { background: #fff; border: 1.5px solid #2f4a3a; }
+  .rule { font-size: 13px; color: #6d6a52; margin: 0; }
 </style>
 </head>
 <body>
@@ -647,7 +666,7 @@ function apply(v) {
   if (justEnded && strokes.length) lastArt = cv.toDataURL("image/png");
   if (justEnded && v.word && strokes.length) { album.push(makeCard()); album = album.slice(-20); saveAlbum(); render(); }
 
-    const meNow = v.players.find(p => p.uid === uid);
+  const meNow = v.players.find(p => p.uid === uid);
   if (meNow) save("myCoins", meNow.coins);
   const stored = load("letters", []), known = new Set(stored.map(l => l.id));
   if (v.letters.some(l => l.uid !== uid && !known.has(l.id))) toast("✉️ 你收到一封秘密信件");
@@ -1068,6 +1087,213 @@ const onEnter = (input, button) => $(input).onkeydown = e => { if (e.key === "En
 onEnter("room", "enter"); onEnter("word", "sendWord"); onEnter("guess", "sendGuess"); onEnter("answer", "sendAnswer");
 window.addEventListener("pagehide", () => { if (peer) peer.destroy(); });
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+</script>
+
+<script>
+// ===== 金幣、驚喜頻率、邏輯修正 =====
+const norm = s => String(s).normalize("NFKC").toLowerCase().replace(/\s+/g, "").replace(/臺/g, "台");
+const giftGap = () => 2 + Math.floor(Math.random() * 2);   // 每 2 或 3 次成功才有驚喜
+
+function award(p, n, why) {
+  p.base ??= p.coins;
+  if (p.double) { n *= 2; p.double = false; }
+  p.coins += n;
+  note(`🪙 ${p.name} +${n}（${why}）`);
+}
+
+// 房主重連時保留自己的金幣
+const _becomeHost = becomeHost;
+becomeHost = function () {
+  const coins = load("myCoins", 0);
+  _becomeHost();
+  S.players[0].coins = coins;
+  sync();
+};
+
+// 重連時重置狀態，避免驚喜不跳出或卡在連線中
+const _drop = drop;
+drop = function () { _drop(); lastBoom = null; };
+const _join = join;
+join = function () { view = null; _join(); };
+
+// 暫停中有人離開時，計時器不可偷跑
+setTimer = function (sec, job) {
+  S.total = sec; S.job = job;
+  if (S.paused) { S.remain = sec * 1000; S.end = 0; }
+  else S.end = Date.now() + sec * 1000;
+};
+
+// 一個字的題目不給提示
+const _startDraw = startDraw;
+startDraw = function (word) {
+  _startDraw(word);
+  if ([...word].length < 2) S.hinted = true;
+};
+
+reveal = function (skipped) {
+  S.phase = "reveal"; setTimer(8, "next");
+  note(`${skipped ? "跳過！" : ""}答案是「${S.word}」`);
+  broadcast({ t: "strokes", r: S.r, strokes });   // 讓每支手機的畫一致
+  const relay = S.mode === "relay";
+  const success = !skipped && (relay ? strokes.length > 0 : S.guessed.length > 0);
+  if (!success) return;
+  S.players.forEach(p => p.base ??= p.coins);
+  if (relay) S.players.filter(p => strokes.some(s => s.o === p.uid)).forEach(p => award(p, 3, "參與合畫"));
+  S.giftIn ??= giftGap();
+  if (--S.giftIn <= 0 && (relay || playerOf(S.guessed[0]))) { celebrate(1); S.giftIn = giftGap(); }
+};
+
+// 有驚喜的那一題，不再接小遊戲
+const _afterReveal = afterReveal;
+afterReveal = function () {
+  if (S.surprises.length) return nextTurn();
+  _afterReveal();
+};
+
+const _finishMini = finishMini;
+finishMini = function () {
+  const a = S.mini.answers;
+  const joined = S.players.filter(p => S.mini.kind === "draw" ? strokes.some(s => s.o === p.uid) : a[p.uid]);
+  joined.forEach(p => award(p, 2, "小遊戲"));
+  if (S.mini.title === "默契數字")
+    joined.filter(p => joined.some(q => q !== p && norm(a[q.uid]) === norm(a[p.uid])))
+      .forEach(p => award(p, 3, "默契相同"));
+  broadcast({ t: "strokes", r: S.r, strokes });
+  _finishMini();
+};
+
+removePlayer = function (id) {
+  const p = playerOf(id), v = clients.get(id);
+  clients.delete(id);
+  if (v) v.conn.close();
+  if (!p) return;
+  const i = S.players.indexOf(p), relay = S.mode === "relay";
+  S.gone[id] = p.coins;
+  delete S.pool[id];
+  S.players.splice(i, 1);
+  note(`${p.name} 離開了`);
+  if (PLAYING.includes(S.phase) && S.players.length < 2) toMenu();
+  else if (!relay && (S.phase === "choose" || S.phase === "draw") && S.drawer === id) nextTurn();
+  else if (S.phase === "mini" && allAnswered()) finishMini();
+  else if (S.phase === "draw" && relay && S.turn === id) {
+    if (--S.turns <= 0) reveal();
+    else { S.turn = S.players[i % S.players.length].uid; setTimer(10, "timeup"); }
+  } else if (S.phase === "draw" && allGuessed()) reveal();
+  sync();
+};
+
+// 每個操作附上題號，避免兩人同時按「下一題」而跳掉兩關
+action = function (a, extra) {
+  const d = { t: "action", a, r: view?.r, ph: view?.phase, ...extra };
+  if (isHost) act(uid, d); else sendTo(conn, d);
+};
+
+const _act = act;
+act = function (who, d) {
+  const p = playerOf(who);
+  if (!p) return;
+  if (["guess", "skip", "next", "answer"].includes(d.a) && (d.r !== S.r || d.ph !== S.phase || S.paused)) return;
+
+  if (d.a === "start") {                       // 金幣不歸零，跨場累積
+    if (S.phase !== "menu" || S.players.length < 2 || !MODES[d.mode]) return;
+    S.mode = d.mode;
+    S.secs = SECONDS.includes(d.secs) ? d.secs : 60;
+    S.rounds = ROUNDS.includes(d.rounds) ? d.rounds : 5;
+    S.players.forEach(x => x.base = x.coins);
+    S.round = 1; S.played = []; S.log = [];
+    note(`── ${MODES[d.mode][0]} ──`);
+    nextTurn();
+    return sync();
+  }
+
+  if (d.a === "guess") {
+    if (S.phase !== "draw" || S.mode !== "guess" || who === S.drawer || S.guessed.includes(who)) return;
+    const text = String(d.text).trim().slice(0, 12);
+    if (!text) return;
+    if (norm(text) === norm(S.word)) {
+      S.guessed.push(who);
+      note(`🎉 ${p.name} 猜對了！`);
+      award(p, Math.max(2, 6 - S.guessed.length), "猜對");
+      const painter = playerOf(S.drawer);
+      if (painter) award(painter, 2, "畫得好");
+      if (allGuessed()) reveal();
+    } else {
+      const near = [...norm(text)].some(ch => norm(S.word).includes(ch));
+      note(`${p.name} 猜：${text}${near ? "（很接近！🔥）" : ""}`, false);
+    }
+    return sync();
+  }
+  _act(who, d);
+};
+
+const _apply = apply;
+apply = function (v) {
+  if (!view || view.r !== v.r) {               // 換題時清掉殘留文字和彈窗
+    ["word", "guess", "answer"].forEach(id => $(id).value = "");
+    show("surprise", false);
+  }
+  _apply(v);
+};
+
+const _render = render;
+render = function () {
+  _render();
+  const v = view;
+  if (v.paused) show("miniNext", false);
+  if (v.phase === "reveal") show("save", strokes.length > 0 && album.length > 0);
+  const gain = p => p.coins - (p.base ?? p.coins);
+  const list = [...v.players].sort((a, b) => gain(b) - gain(a));
+  const best = list.length ? gain(list[0]) : 0;
+  $("rankList").replaceChildren(
+    el("h3", "✨ 本場金幣榜"),
+    ...list.map(p => el("p", `${best > 0 && gain(p) === best ? "🏅 " : ""}${p.av} ${p.name}　本場 +${gain(p)}・累積 🪙${p.coins}`)),
+    el("p", "金幣會一直累積，下一場接著玩", "rule"));
+};
+
+$("menu").prepend(el("p", "🪙 猜對 +5～2｜畫作被猜中，每人 +2｜合畫 +3｜小遊戲 +2", "rule"));
+$("surprise").onclick = e => { if (e.target === $("surprise")) show("surprise", false); };
+$("sendLetter").onclick = () => {
+  const text = $("letter").value.trim();
+  if (!text) return;
+  if (!view || (!isHost && !(conn && conn.open))) return toast("還在連線中，等一下再寄");
+  action("letter", { text });
+  $("letter").value = ""; toast("寄出了 ✉️");
+};
+</script>
+
+<script>
+// ===== 出題限時 40 秒、猜題加入 1 分半 =====
+const CHOOSE_SEC = 40;
+
+SECONDS.push(90);
+chooser($("secs"), [[90, "1 分半", "ghost"]], secs, n => secs = n);
+
+const _nextTurn40 = nextTurn;
+nextTurn = function () {
+  _nextTurn40();
+  if (S.phase === "choose") setTimer(CHOOSE_SEC, "choose");
+};
+
+const _timeUp40 = timeUp;
+timeUp = function () {
+  if (S.job !== "choose") return _timeUp40();
+  note(`⏰ ${playerOf(S.drawer)?.name || "出題者"} 出題超時，換下一位`);
+  nextTurn();
+};
+
+const _render40 = render;
+render = function () {
+  _render40();
+  if (view.phase !== "choose") return;
+  show("timer", true);
+  if (!view.paused) $("status").textContent += `（限時 ${CHOOSE_SEC} 秒）`;
+};
+
+// 出題和小遊戲的倒數條
+setInterval(() => {
+  if (view && !view.paused && (view.phase === "choose" || view.phase === "mini"))
+    $("bar").style.width = Math.max(0, (endAt - Date.now()) / (view.total * 10)) + "%";
+}, 200);
 </script>
 </body>
 </html>
