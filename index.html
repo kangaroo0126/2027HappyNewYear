@@ -57,6 +57,9 @@
            font: 17px/32px "PingFang TC", "Microsoft JhengHei", serif; white-space: pre-wrap; overflow-wrap: anywhere;
            background: #fff8e7 repeating-linear-gradient(transparent 0 31px, #e5cfa6 31px 32px); background-attachment: local; box-shadow: 0 4px 14px #3b4a3344; }
   .sign { text-align: right; font-size: 13px; color: #a0795a; }
+  #secret { position: fixed; right: 14px; bottom: 14px; z-index: 2; width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 28px; }
+  #mailCount { position: absolute; top: -4px; right: -4px; min-width: 22px; padding: 0 5px; border-radius: 11px; background: #d9534f; color: #fff; font: bold 13px/22px sans-serif; }
+  #game { padding-bottom: 80px; }
   #toast { position: fixed; z-index: 6; top: 10px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #fff; color: #222; border-radius: 20px; padding: 8px 16px; box-shadow: 0 4px 20px #3b4a3366; }
   #surprise { position: fixed; inset: 0; z-index: 4; background: #3d5a4088; display: flex; align-items: center; justify-content: center; }
   .gift { width: min(320px, 90%); background: linear-gradient(160deg, #fffaf0, #dcebc8); border: 4px solid #9fbf86; border-radius: 22px; padding: 20px; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
@@ -96,7 +99,7 @@
   <div id="themes"></div>
 
   <div id="lobby" class="card">
-    <p>雙人限定 💞 兩人輸入同一組密碼</p>
+    <p>雙人限定 ✨ 兩人輸入同一組密碼</p>
     <input id="name" maxlength="8" placeholder="你的暱稱">
     <div id="avatars"></div>
     <input id="room" inputmode="numeric" type="password" placeholder="房間密碼">
@@ -104,7 +107,7 @@
   </div>
 
   <div id="game" class="hide">
-    <button id="secret">💌 秘密任務</button>
+    <button id="secret" aria-label="秘密信件">✉️<span id="mailCount" class="hide"></span></button>
     <div id="players"></div>
     <div id="status"></div>
     <div id="timer" class="hide"><div id="bar"></div></div>
@@ -150,7 +153,7 @@
           <button id="clear" class="ghost">清除</button>
         </div>
         <div id="judge" class="hide"><button id="good">👍 畫得好！給分</button></div>
-        <div id="vote" class="hide"><button id="yes">💞 好有默契</button><button id="no" class="ghost">😂 差超多</button></div>
+        <div id="vote" class="hide"><button id="yes">✨ 好有默契</button><button id="no" class="ghost">😂 差超多</button></div>
         <div id="guessRow" class="hide row"><input id="guess" maxlength="12" placeholder="在這裡猜答案！"><button id="sendGuess">猜！</button></div>
         <button id="done" class="hide">✅ 我畫好了</button>
         <button id="skip" class="hide ghost">跳過這回合</button>
@@ -173,7 +176,7 @@
     <button id="mailClose" class="ghost">✖️ 關閉</button>
     <div id="letters"></div>
     <textarea id="letter" class="paper" rows="9" maxlength="1000" aria-label="信紙"></textarea>
-    <button id="sendLetter">💌 寄出</button>
+    <button id="sendLetter">✉️ 寄出</button>
   </div>
 </div>
 
@@ -196,25 +199,18 @@
 // ====== 可以自己修改的地方 ======
 const ALLOWED_ROOMS = ["0906"];          // 房間密碼
 const PREFIX = "nihua2027-7k3q9x-";      // 避免跟別人撞號的代號
-const WORDS = {
-  "🎆跨年": "煙火,倒數,紅包,香檳,跨年演唱會,新年願望,日出,春聯,鞭炮,火鍋,羊,101大樓,擁抱,許願,時鐘,氣球,燈籠,年夜飯".split(","),
-  "🐶動物": "貓,狗,長頸鹿,大象,企鵝,章魚,蝴蝶,恐龍,兔子,烏龜,鯊魚,無尾熊,孔雀,蝸牛".split(","),
-  "🍜美食": "珍珠奶茶,漢堡,壽司,冰淇淋,西瓜,香蕉,臭豆腐,小籠包,披薩,蛋糕,雞排,拉麵".split(","),
-  "🏠生活": "雨傘,眼鏡,牙刷,吉他,手機,冰箱,腳踏車,飛機,枕頭,鑰匙,背包,電風扇".split(","),
-  "🤸動作": "睡覺,游泳,釣魚,跳舞,刷牙,放風箏,打噴嚏,自拍,告白,賴床,爬山,唱歌".split(",")
-};
 const MODES = {
   guess: ["🔍 限時猜猜", "一人畫一人猜・越快分越高"],
   ask:   ["📝 我出你畫", "對方挑題・你來畫"],
-  duo:   ["💞 默契考驗", "同題各自畫・最後揭曉"],
+  duo:   ["✨ 默契考驗", "同題各自畫・最後揭曉"],
   relay: ["🤝 接力合畫", "一人 10 秒・合畫一張"]
 };
-const SOURCES = { bank: "📚 題庫出題", manual: "✍️ 人工出題" };
+const SOURCES = { manual: "✍️ 人工出題", bank: "📚 我的題庫" };
 // 答對時隨機出現的驚喜（可以自己增加）
 const SURPRISES = [
   { icon: "🧧", title: "跨年紅包", text: "幸運加分！", bonus: true },
   { icon: "🥠", title: "2027 幸運籤", text: ["大吉：今年想做的事都會開始動起來", "上上籤：你們的默契只會越來越好", "好運籤：會收到一個讓你笑很久的驚喜", "財運籤：荷包穩穩的，飲料可以多喝一杯", "健康籤：早睡早起，整年精神好"] },
-  { icon: "💌", title: "甜蜜任務", text: ["對彼此說一件今年最感謝的事", "說出對方的一個優點", "約好 2027 一起完成一件事", "傳一張現在的自拍給對方"] },
+  { icon: "🌿", title: "甜蜜任務", text: ["對彼此說一件今年最感謝的事", "說出對方的一個優點", "約好 2027 一起完成一件事", "傳一張現在的自拍給對方"] },
   { icon: "🎭", title: "搞怪任務", text: ["答錯最多的人學羊叫一聲", "用三個字形容對方的畫", "下一句聊天要用播報員的語氣", "比一個最醜的鬼臉"] },
   { icon: "🐑", title: "羊咩咩大遊行", text: "恭喜！整群小羊來幫你們慶祝" },
   { icon: "🌈", title: "彩虹出現了", text: "默契值上升中" }
@@ -235,7 +231,7 @@ const shuffle = a => [...a].sort(() => Math.random() - 0.5);
 
 let peer, conn, me, room;
 let S = null, view = null, strokes = [], current = null, hostTimer, hintTimer;
-let color = "#222222", size = 10, erasing = false, cat = "🎆跨年", source = "bank", secs = 60;
+let color = "#222222", size = 10, erasing = false, cat = "", source = "manual", secs = 60;
 let album = load("album", []), page = 0, shots = [];
 let profile = load("profile", { name: "", av: "🐑" }), endAt = 0, lastBoom = 0, seenChat = null, banksOpen = false, toastTimer;
 
@@ -279,8 +275,8 @@ function mergeLetters(a, b) {
 }
 const rid = () => Math.random().toString(36).slice(2, 10);
 const uid = load("uid", null) || rid(); save("uid", uid);
-const catNames = custom => [...new Set([...Object.keys(WORDS), ...Object.keys(custom)])];
-const bankOf = name => [...new Set([...(Object.hasOwn(WORDS, name) ? WORDS[name] : []), ...(Object.hasOwn(S.custom, name) ? S.custom[name] : [])])];
+const catNames = custom => Object.keys(custom);
+const bankOf = name => Object.hasOwn(S.custom, name) ? S.custom[name] : [];
 
 const show = (id, yes) => $(id).classList.toggle("hide", !yes);
 function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
@@ -423,7 +419,8 @@ function act(who, d) {
   } else if (d.a === "start" && S.phase === "menu" && MODES[d.mode]) {
     S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60;
     S.source = d.source === "manual" ? "manual" : "bank";
-    S.cat = catNames(S.custom).includes(d.cat) ? d.cat : "🎆跨年";
+    S.cat = catNames(S.custom).includes(d.cat) ? d.cat : catNames(S.custom)[0] || "";
+    if (!bankOf(S.cat).length) S.source = "manual";
     S.round++; S.word = ""; S.surprise = null; strokes = [];
     note(`── ${MODES[d.mode][0]}｜${SOURCES[S.source]} ──`);
     // 誰來決定題目：「我出你畫」是對方，其他是這回合的畫家
@@ -461,7 +458,6 @@ function act(who, d) {
     S.custom = mergeBanks(S.custom, { [n]: String(d.words).split(/[,，、\n]+/) });
   } else if (d.a === "delBank" && Object.hasOwn(S.custom, d.name)) {
     delete S.custom[d.name];
-    if (!catNames(S.custom).includes(S.cat)) S.cat = "🎆跨年";
   } else if (d.a === "emoji") {
     const e = String(d.e).slice(0, 4); floatEmoji(e); send({ t: "fx", e }); return;
   } else if (d.a === "good" && S.phase === "draw" && S.mode === "ask" && who === asker) {
@@ -472,7 +468,7 @@ function act(who, d) {
   } else if (d.a === "vote" && S.phase === "reveal" && S.mode === "duo" && !(who in S.votes)) {
     S.votes[who] = !!d.yes;
     if ("host" in S.votes && "guest" in S.votes) {
-      if (S.votes.host && S.votes.guest) { S.p.host.score += 5; S.p.guest.score += 5; celebrate(["host", "guest"]); note("💞 默契滿分！兩人各 +5"); }
+      if (S.votes.host && S.votes.guest) { S.p.host.score += 5; S.p.guest.score += 5; celebrate(["host", "guest"]); note("✨ 默契滿分！兩人各 +5"); }
       else note("😂 默契還要再培養一下");
     }
   } else if (d.a === "skip" && S.phase === "draw" && (who === drawer || S.mode === "relay")) {
@@ -492,7 +488,7 @@ function act(who, d) {
 function viewFor(role) {
   const v = { ...S, left: S.end ? Math.max(0, S.end - Date.now()) : 0 };
   if (S.phase === "draw" && S.mode === "guess" && role !== S.drawer) v.word = "";
-  if (role !== S.drawer) v.choices = [];
+  if (role !== S.chooser) v.choices = [];
   return v;
 }
 function sync() {
@@ -514,7 +510,7 @@ function apply(v) {
   // 保存到自己的手機
   const stored = load("letters", []);
   const known = new Set(stored.map(l => l.id));
-  if (seenChat !== null && v.letters.some(l => l.uid !== uid && !known.has(l.id))) toast("💌 你收到一封秘密信件");
+  if (seenChat !== null && v.letters.some(l => l.uid !== uid && !known.has(l.id))) toast("✉️ 你收到一封秘密信件");
   save("letters", mergeLetters(stored, v.letters));
   save("banks", v.custom); save("chat", v.chat);
   if (v.p.host && v.p.guest) save("score", { mine: v.p[me].score, theirs: v.p[other(me)].score });
@@ -540,7 +536,7 @@ function render() {
   }));
 
   let t = "";
-  if (v.phase === "waiting") t = "等另一半輸入密碼中…";
+  if (v.phase === "waiting") t = "等第二位輸入密碼中…";
   if (v.phase === "menu") t = "選一個玩法（任何一人都能按）";
   const mine = v.chooser === me;
   if (v.phase === "setWord") t = mine ? "✍️ 你來出題！" : "等對方出題…";
@@ -559,8 +555,12 @@ function render() {
   show("setWord", v.phase === "setWord" && mine);
   show("choose", v.phase === "choose" && mine);
   show("banks", v.phase === "menu" && banksOpen);
+  const names = catNames(v.custom);
+  if (!names.includes(cat)) cat = names[0] || "";
   show("catRow", source === "bank");
-  $("cats").replaceChildren(...catNames(v.custom).map(k => btn(k, () => { cat = k; render(); }, k === cat ? "on" : "ghost")));
+  $("cats").replaceChildren(...(names.length ? names.map(k => btn(k, () => { cat = k; render(); }, k === cat ? "on" : "ghost"))
+    : [el("span", "還沒有題庫，請先按「我的題庫」新增（現在會用人工出題）")]));
+  show("randomWord", names.length > 0);
   $("bankList").replaceChildren(...Object.entries(v.custom).map(([n, w]) => {
     const row = el("p", `${n}（${w.length} 題）：${w.join("、")} `);
     row.append(btn("刪除", () => confirm(`刪除題庫「${n}」？`) && action("delBank", { name: n }), "ghost"));
@@ -679,7 +679,7 @@ function letterCard(l) {
   cardBackground(c, out.width, out.height);
   c.fillStyle = "#fffdf3f2"; c.fillRect(60, 170, 960, out.height - 300);
   c.fillStyle = "#fffdf3e6"; c.fillRect(300, 55, 480, 85);
-  c.fillStyle = "#3f7d58"; c.font = "bold 50px sans-serif"; c.textAlign = "center"; c.fillText("💌 給你的信", 540, 115);
+  c.fillStyle = "#3f7d58"; c.font = "bold 50px sans-serif"; c.textAlign = "center"; c.fillText("✉️ 給你的信", 540, 115);
   c.textAlign = "left"; c.font = font;
   lines.forEach((t, i) => {
     const y = 250 + i * 64;
@@ -731,11 +731,11 @@ function toast(text) {
 let shownLetters = "";
 function renderLetters(list) {
   const theirs = list.filter(l => l.uid !== uid).length;
-  $("secret").textContent = `💌 秘密任務${theirs ? `（${theirs}）` : ""}`;
+  $("mailCount").textContent = theirs; show("mailCount", theirs > 0);
   const key = list.map(l => l.id + l.text.length).join();
   if (key === shownLetters) return;          // 信沒變就不重畫，閱讀時才不會跳動
   shownLetters = key;
-  const nodes = list.filter(l => l.text).map(l => {
+  const nodes = list.filter(l => l.uid !== uid && l.text).map(l => {
     const paper = el("div", l.text, "paper");
     paper.append(el("div", `— ${l.name}　${new Date(l.t).toLocaleDateString("zh-TW")}`, "sign"));
     const keep = btn("📸 存成圖片", () => openViewer(0, [letterCard(l)]), "ghost");
@@ -812,11 +812,11 @@ $("mailClose").onclick = () => show("mail", false);
 $("sendLetter").onclick = () => {
   if (!$("letter").value.trim()) return;
   if (me === "guest" && !(conn && conn.open)) return toast("還沒連上對方，先別關掉");
-  action("letter", { text: $("letter").value }); $("letter").value = ""; toast("寄出了 💌");
+  action("letter", { text: $("letter").value }); $("letter").value = ""; toast("寄出了 ✉️");
 };
 $("sClose").onclick = () => show("surprise", false);
 $("sendWord").onclick = () => { action("word", { word: $("word").value }); $("word").value = ""; };
-$("randomWord").onclick = () => $("word").value = pick([...(WORDS[cat] || []), ...(view.custom[cat] || [])]);
+$("randomWord").onclick = () => $("word").value = pick(view.custom[cat] || Object.values(view.custom).flat());
 $("good").onclick = () => action("good");
 $("yes").onclick = () => action("vote", { yes: true });
 $("no").onclick = () => action("vote", { yes: false });
