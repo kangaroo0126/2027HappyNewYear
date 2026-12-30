@@ -6,21 +6,20 @@
 <title>你畫我猜・2027 跨年版</title>
 <style>
   * { box-sizing: border-box; }
-  :root { --gold: #ffd36b; --red: #ff5d73; --card: rgba(255,255,255,.09); }
-  body { margin: 0; min-height: 100vh; padding: 10px; color: #fff; text-align: center;
-         background: linear-gradient(160deg, #0b1030, #241451 55%, #4a1740) fixed;
+  :root { --gold: #3f7d58; --red: #e07a3f; --card: #ffffffc4; }
+  body { margin: 0; min-height: 100vh; padding: 10px; color: #3b3a2e; text-align: center;
          font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
   .wrap { max-width: 900px; margin: 0 auto; }
   .hide { display: none !important; }
-  h1 { margin: 6px 0; font-size: 28px; color: var(--gold); text-shadow: 0 0 18px #ffb30088; }
-  #countdown { font-size: 14px; color: #ffe9b8; margin-bottom: 8px; }
-  input, button { font: inherit; font-size: 16px; border-radius: 12px; border: 0; padding: 10px 14px; max-width: 100%; }
-  input { background: #fff; color: #222; }
-  button { background: var(--gold); color: #3a1d00; font-weight: bold; cursor: pointer; margin: 3px; }
-  button.ghost { background: var(--card); color: #fff; border: 1px solid #ffffff44; }
-  button.on { background: var(--red); color: #fff; }
+  h1 { margin: 6px 0; font-size: 28px; color: var(--gold); text-shadow: 2px 2px 0 #fff; }
+  #countdown { font-size: 14px; color: #6d6a52; margin-bottom: 8px; }
+  input, button { font: inherit; font-size: 16px; border-radius: 999px; border: 0; padding: 10px 14px; max-width: 100%; }
+  input { background: #fff; color: #3b3a2e; border: 2px solid #bcd3a8; }
+  button { background: #cfe3b4; color: #2f4a2c; box-shadow: 0 3px 0 #99b77c; font-weight: bold; cursor: pointer; margin: 3px; }
+  button.ghost { background: #fff; color: #3d5a40; border: 2px solid #bcd3a8; box-shadow: none; }
+  button.on, button.ghost.on { background: var(--red); color: #fff; }
   button:disabled, input:disabled { opacity: .45; cursor: default; }
-  .card { background: var(--card); border-radius: 18px; padding: 14px; margin: 8px 0; }
+  .card { background: var(--card); border-radius: 26px; padding: 14px; margin: 8px 0; border: 2px dashed #cfe3b4; }
   #lobby { max-width: 420px; margin: 0 auto; }
   #lobby input { width: 100%; margin: 5px 0; text-align: center; }
   .av { font-size: 24px; padding: 5px 9px; }
@@ -32,33 +31,69 @@
   #modes button { margin: 0; padding: 14px 8px; }
   #modes small { display: block; font-weight: normal; margin-top: 4px; }
   #status { font-size: 20px; font-weight: bold; margin: 8px 0; }
-  #timer { height: 10px; background: #ffffff22; border-radius: 9px; overflow: hidden; }
+  #timer { height: 10px; background: #fff; border-radius: 9px; overflow: hidden; }
   #bar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }
   #play { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: flex-start; }
   #left { flex: 1 1 440px; min-width: 0; }
   #right { flex: 1 1 240px; min-width: 0; }
   #boards { display: flex; gap: 8px; margin-top: 8px; }
   #boards figure { flex: 1; margin: 0; min-width: 0; }
-  canvas.board { width: 100%; background: #fff; border-radius: 14px; touch-action: none; display: block; }
+  canvas.board { width: 100%; background: #fff; border: 3px solid #bcd3a8; border-radius: 20px; touch-action: none; display: block; }
   figcaption { font-size: 14px; }
-  .color { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #fff; }
+  .color { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #bcd3a8; }
   .color.on { outline: 3px solid var(--gold); background-clip: content-box; }
-  #log { height: 170px; overflow-y: auto; text-align: left; font-size: 15px; background: #0005; border-radius: 12px; padding: 8px; }
+  #log { height: 110px; margin-top: 8px; overflow-y: auto; text-align: left; font-size: 15px; background: #ffffffa8; border-radius: 18px; padding: 8px; }
   #log div { margin-bottom: 4px; overflow-wrap: anywhere; }
   #log .sys { color: var(--gold); }
-  #say { display: flex; margin-top: 6px; } #text { flex: 1; min-width: 0; }
+  .row { display: flex; margin-top: 6px; } .row input { flex: 1; min-width: 0; }
+  textarea { width: 100%; font: inherit; border-radius: 18px; border: 2px solid #bcd3a8; padding: 10px; margin: 6px 0; }
+  h3 { margin: 10px 0 6px; font-size: 16px; color: var(--gold); }
+  #chat { height: 220px; overflow-y: auto; background: #ffffffa8; border: 2px solid #bcd3a8; border-radius: 20px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .msg { align-self: flex-start; max-width: 82%; background: #f1ead2; border-radius: 18px; padding: 6px 10px; text-align: left; overflow-wrap: anywhere; }
+  .msg.mine { align-self: flex-end; background: var(--red); }
+  #mail { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #e9f0dff7; padding: 12px; }
+  .mailbox { max-width: 460px; margin: 0 auto; }
+  .paper { display: block; width: 100%; margin: 10px 0; padding: 0 16px; border: 0; border-radius: 6px; color: #4a2c1a; text-align: left;
+           font: 17px/32px "PingFang TC", "Microsoft JhengHei", serif; white-space: pre-wrap; overflow-wrap: anywhere;
+           background: #fff8e7 repeating-linear-gradient(transparent 0 31px, #e5cfa6 31px 32px); background-attachment: local; box-shadow: 0 4px 14px #3b4a3344; }
+  .sign { text-align: right; font-size: 13px; color: #a0795a; }
+  #toast { position: fixed; z-index: 6; top: 10px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #fff; color: #222; border-radius: 20px; padding: 8px 16px; box-shadow: 0 4px 20px #3b4a3366; }
+  #surprise { position: fixed; inset: 0; z-index: 4; background: #3d5a4088; display: flex; align-items: center; justify-content: center; }
+  .gift { width: min(320px, 90%); background: linear-gradient(160deg, #fffaf0, #dcebc8); border: 4px solid #9fbf86; border-radius: 22px; padding: 20px; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  #sIcon { font-size: 68px; }
+  @keyframes pop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
   #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .float { position: fixed; bottom: 60px; font-size: 48px; pointer-events: none; animation: up 1.8s ease-out forwards; }
   @keyframes up { to { transform: translateY(-60vh); opacity: 0; } }
-  #viewer { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 12px; background: #080a20f2; }
+  #viewer { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 12px; background: #f4f1e4f7; }
   #shot { max-width: 100%; max-height: 66vh; border-radius: 12px; }
+  .wrap, #lobby { position: relative; }
+  html { min-height: 100%; --head: #2f4a3a; --halo: #ffffffcc;
+         background: linear-gradient(#bfe3f5, #ffe9c7 60%, #ffd3a8) fixed; }
+  html[data-theme="sunset"] { --head: #fff6e6; --halo: #2a1f4488; background: linear-gradient(#4b4a7d, #d9707a 55%, #ffb36b) fixed; }
+  h1, #countdown, #status, h3, figcaption { color: var(--head); text-shadow: 0 1px 6px var(--halo); }
+  #sun { position: fixed; z-index: -2; width: 90px; height: 90px; border-radius: 50%; right: 8%; bottom: 17vh;
+         background: #ffd45c; box-shadow: 0 0 60px 25px #ffe08a99; }
+  html[data-theme="sunset"] #sun { background: #ff8a3d; box-shadow: 0 0 70px 30px #ff9e5e88; left: 8%; right: auto; bottom: 15vh; }
+  #land { position: fixed; z-index: -1; left: 0; bottom: 0; width: 100%; height: 26vh; pointer-events: none; }
+  .m1 { fill: #a9cdb4; } .m2 { fill: #7fb08a; } .m3 { fill: #558a68; }
+  html[data-theme="sunset"] .m1 { fill: #8a5c72; }
+  html[data-theme="sunset"] .m2 { fill: #5d4460; }
+  html[data-theme="sunset"] .m3 { fill: #34324a; }
 </style>
 </head>
 <body>
+<div id="sun"></div>
+<svg id="land" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+  <path class="m1" d="M0 90 L60 35 L110 80 L180 20 L260 85 L320 45 L400 95 V160 H0Z"/>
+  <path class="m2" d="M0 110 Q70 70 150 105 T300 100 T400 105 V160 H0Z"/>
+  <path class="m3" d="M0 135 Q100 110 200 132 T400 128 V160 H0Z"/>
+</svg>
 <canvas id="fx"></canvas>
 <div class="wrap">
-  <h1>🎆 你畫我猜・2027</h1>
+  <h1>你畫我猜・2027</h1>
   <div id="countdown"></div>
+  <div id="themes"></div>
 
   <div id="lobby" class="card">
     <p>雙人限定 💞 兩人輸入同一組密碼</p>
@@ -69,6 +104,7 @@
   </div>
 
   <div id="game" class="hide">
+    <button id="secret">💌 秘密任務</button>
     <div id="players"></div>
     <div id="status"></div>
     <div id="timer" class="hide"><div id="bar"></div></div>
@@ -77,11 +113,20 @@
       <div id="modes"></div>
       <div id="options">
         <p>限時 <span id="secs"></span></p>
-        <p>題庫 <span id="cats"></span></p>
-        <p>搗蛋規則 <span id="rules"></span></p>
+        <p>出題方式 <span id="sources"></span></p>
+        <p id="catRow">題庫 <span id="cats"></span></p>
       </div>
-      <button id="album" class="ghost">📚 今晚畫冊</button>
+      <button id="banksBtn" class="ghost">✏️ 我的題庫</button>
+      <button id="album" class="ghost">📚 我的畫冊</button>
       <button id="finish" class="ghost">🏆 結算今晚戰績</button>
+    </div>
+
+    <div id="banks" class="hide card">
+      <p>新增題目（兩人共用）</p>
+      <input id="bankName" maxlength="10" placeholder="題庫名稱，例如：我們的回憶">
+      <textarea id="bankWords" rows="3" placeholder="題目用逗號或換行分開"></textarea>
+      <button id="addBank">➕ 加入題庫</button>
+      <div id="bankList"></div>
     </div>
 
     <div id="setWord" class="hide card">
@@ -106,19 +151,34 @@
         </div>
         <div id="judge" class="hide"><button id="good">👍 畫得好！給分</button></div>
         <div id="vote" class="hide"><button id="yes">💞 好有默契</button><button id="no" class="ghost">😂 差超多</button></div>
+        <div id="guessRow" class="hide row"><input id="guess" maxlength="12" placeholder="在這裡猜答案！"><button id="sendGuess">猜！</button></div>
         <button id="done" class="hide">✅ 我畫好了</button>
         <button id="skip" class="hide ghost">跳過這回合</button>
         <button id="save" class="hide ghost">📸 存下這張畫</button>
         <button id="back" class="hide">回到選單 ➡️</button>
       </div>
       <div id="right">
-        <div id="log"></div>
-        <div id="say"><input id="text" maxlength="30"><button id="send">送出</button></div>
+        <div id="log" class="hide"></div>
+        <h3>💬 雙人聊天室</h3>
+        <div id="chat"></div>
+        <div class="row"><input id="text" maxlength="60" placeholder="想說什麼…"><button id="send">送出</button></div>
         <div id="emojis"></div>
       </div>
     </div>
   </div>
 </div>
+
+<div id="mail" class="hide">
+  <div class="mailbox">
+    <button id="mailClose" class="ghost">✖️ 關閉</button>
+    <div id="letters"></div>
+    <textarea id="letter" class="paper" rows="9" maxlength="1000" aria-label="信紙"></textarea>
+    <button id="sendLetter">💌 寄出</button>
+  </div>
+</div>
+
+<div id="surprise" class="hide"><div class="gift"><div id="sIcon"></div><h2 id="sTitle"></h2><p id="sText"></p><button id="sClose">收下 🎁</button></div></div>
+<div id="toast" class="hide"></div>
 
 <div id="viewer" class="hide">
   <p>手機可以<b>長按圖片</b>儲存</p>
@@ -144,13 +204,27 @@ const WORDS = {
   "🤸動作": "睡覺,游泳,釣魚,跳舞,刷牙,放風箏,打噴嚏,自拍,告白,賴床,爬山,唱歌".split(",")
 };
 const MODES = {
-  guess: ["🔍 限時猜猜", "系統出題・越快猜中分越高"],
-  ask:   ["📝 我出你畫", "對方出題・你來畫"],
+  guess: ["🔍 限時猜猜", "一人畫一人猜・越快分越高"],
+  ask:   ["📝 我出你畫", "對方挑題・你來畫"],
   duo:   ["💞 默契考驗", "同題各自畫・最後揭曉"],
   relay: ["🤝 接力合畫", "一人 10 秒・合畫一張"]
 };
-const RULES = { none: "正常", one: "一筆畫", blind: "蒙眼畫" };
+const SOURCES = { bank: "📚 題庫出題", manual: "✍️ 人工出題" };
+// 答對時隨機出現的驚喜（可以自己增加）
+const SURPRISES = [
+  { icon: "🧧", title: "跨年紅包", text: "幸運加分！", bonus: true },
+  { icon: "🥠", title: "2027 幸運籤", text: ["大吉：今年想做的事都會開始動起來", "上上籤：你們的默契只會越來越好", "好運籤：會收到一個讓你笑很久的驚喜", "財運籤：荷包穩穩的，飲料可以多喝一杯", "健康籤：早睡早起，整年精神好"] },
+  { icon: "💌", title: "甜蜜任務", text: ["對彼此說一件今年最感謝的事", "說出對方的一個優點", "約好 2027 一起完成一件事", "傳一張現在的自拍給對方"] },
+  { icon: "🎭", title: "搞怪任務", text: ["答錯最多的人學羊叫一聲", "用三個字形容對方的畫", "下一句聊天要用播報員的語氣", "比一個最醜的鬼臉"] },
+  { icon: "🐑", title: "羊咩咩大遊行", text: "恭喜！整群小羊來幫你們慶祝" },
+  { icon: "🌈", title: "彩虹出現了", text: "默契值上升中" }
+];
 const SECONDS = [30, 40, 50, 60];           // 可選的限時秒數
+// 兩種風景的顏色
+const THEMES = {
+  sunrise: { name: "🌄 日出", sky: ["#bfe3f5", "#ffe9c7", "#ffd3a8"], sun: "#ffd45c", hills: ["#a9cdb4", "#7fb08a", "#558a68"] },
+  sunset:  { name: "🌇 夕陽", sky: ["#4b4a7d", "#d9707a", "#ffb36b"], sun: "#ff8a3d", hills: ["#8a5c72", "#5d4460", "#34324a"] }
+};
 // ================================
 
 const $ = id => document.getElementById(id);
@@ -161,9 +235,52 @@ const shuffle = a => [...a].sort(() => Math.random() - 0.5);
 
 let peer, conn, me, room;
 let S = null, view = null, strokes = [], current = null, hostTimer, hintTimer;
-let color = "#222222", size = 10, erasing = false, cat = "🎆跨年", rule = "none", secs = 60;
-let album = [], page = 0;
-let profile = { name: "", av: "🐑" }, endAt = 0, lastBoom = 0;
+let color = "#222222", size = 10, erasing = false, cat = "🎆跨年", source = "bank", secs = 60;
+let album = load("album", []), page = 0, shots = [];
+let profile = load("profile", { name: "", av: "🐑" }), endAt = 0, lastBoom = 0, seenChat = null, banksOpen = false, toastTimer;
+
+// 資料存在自己手機的瀏覽器裡，關掉網頁也還在
+function load(key, fallback) { try { return JSON.parse(localStorage.getItem("nihua2027-" + key)) ?? fallback; } catch { return fallback; } }
+function save(key, value) { try { localStorage.setItem("nihua2027-" + key, JSON.stringify(value)); return true; } catch { return false; } }
+function saveAlbum() { while (!save("album", album) && album.length) album.shift(); }
+
+// 整理自訂題庫（限制數量，避免塞爆）
+function cleanBanks(raw) {
+  const out = {};
+  for (const [name, list] of Object.entries(raw || {}).slice(0, 20)) {
+    const n = name.trim().slice(0, 10);
+    if (!n || n === "__proto__" || !Array.isArray(list)) continue;
+    const w = [...new Set(list.map(x => String(x).trim().slice(0, 12)).filter(Boolean))].slice(0, 200);
+    if (w.length) out[n] = w;
+  }
+  return out;
+}
+function mergeBanks(a, b) {
+  const out = cleanBanks(a);
+  for (const [n, w] of Object.entries(cleanBanks(b))) out[n] = [...new Set([...(out[n] || []), ...w])];
+  return cleanBanks(out);
+}
+function mergeChat(a, b) {
+  const all = new Map();
+  for (const m of [...a, ...(Array.isArray(b) ? b : [])]) {
+    if (!m || !m.id) continue;
+    all.set(String(m.id), { id: String(m.id), uid: String(m.uid), av: String(m.av).slice(0, 4), text: String(m.text).slice(0, 60), t: +m.t || 0 });
+  }
+  return [...all.values()].sort((x, y) => x.t - y.t).slice(-60);
+}
+function mergeLetters(a, b) {
+  const all = new Map();
+  for (const l of [...a, ...(Array.isArray(b) ? b : [])]) {
+    if (!l || !l.id) continue;
+    const text = String(l.text).slice(0, 1000) || (all.get(String(l.id)) || {}).text || "";
+    all.set(String(l.id), { id: String(l.id), uid: String(l.uid), name: String(l.name).slice(0, 8), text, t: +l.t || 0 });
+  }
+  return [...all.values()].sort((x, y) => x.t - y.t).slice(-100);
+}
+const rid = () => Math.random().toString(36).slice(2, 10);
+const uid = load("uid", null) || rid(); save("uid", uid);
+const catNames = custom => [...new Set([...Object.keys(WORDS), ...Object.keys(custom)])];
+const bankOf = name => [...new Set([...(Object.hasOwn(WORDS, name) ? WORDS[name] : []), ...(Object.hasOwn(S.custom, name) ? S.custom[name] : [])])];
 
 const show = (id, yes) => $(id).classList.toggle("hide", !yes);
 function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
@@ -174,8 +291,8 @@ function backToLobby(text) {
   const p = peer; peer = null; conn = null;
   if (p) p.destroy();
   clearTimeout(hostTimer); clearTimeout(hintTimer);
-  S = view = null; strokes = []; lastBoom = 0; album = [];
-  show("viewer", false);
+  S = view = null; strokes = []; lastBoom = 0; seenChat = null;
+  show("viewer", false); show("surprise", false); show("mail", false); shownLetters = "";
   show("lobby", true); show("game", false); $("enter").disabled = false;
   if (text) alert(text);
 }
@@ -184,13 +301,16 @@ function enterRoom() {
   room = $("room").value.trim();
   if (!ALLOWED_ROOMS.includes(room)) return alert("密碼不對喔");
   profile.name = $("name").value.trim();
+  save("profile", profile); save("room", room);
   $("enter").disabled = true;
   const id = PREFIX + room;
   const p = peer = new Peer(id);          // 先當房主；號碼有人用了就加入對方
   p.on("open", () => {
     me = "host";
-    S = { phase: "waiting", mode: "guess", drawer: "host", word: "", choices: [], cat, rule, secs, round: 0,
-          p: { host: { ...profile, name: profile.name || "房主", score: 0 }, guest: null },
+    S = { phase: "waiting", mode: "guess", drawer: "host", word: "", choices: [], cat, source, secs, round: 0,
+          custom: cleanBanks(load("banks", {})), chat: mergeChat([], load("chat", [])), surprise: null,
+          letters: mergeLetters([], load("letters", [])),
+          p: { host: { ...profile, name: profile.name || "房主", uid, score: load("score", {}).mine || 0 }, guest: null },
           log: [], done: {}, votes: {}, turn: "host", turns: 0, hint: [], boom: 0 };
     openGame(); sync();
   });
@@ -201,7 +321,7 @@ function enterRoom() {
     c.on("close", () => {
       if (conn !== c) return;
       conn = null; stopTimers(); strokes = [];
-      S.phase = "waiting"; S.p.guest = null; S.p.host.score = 0; note("對方離開了"); sync();
+      S.phase = "waiting"; S.p.guest = null; note("對方離開了"); sync();
     });
   });
   p.on("error", err => {
@@ -220,7 +340,7 @@ function joinRoom(id) {
   p.on("open", () => {
     me = "guest";
     const c = conn = p.connect(id, { reliable: true });
-    c.on("open", () => { openGame(); c.send({ t: "action", a: "hello", ...profile }); });
+    c.on("open", () => { openGame(); c.send({ t: "action", a: "hello", ...profile, uid, banks: load("banks", {}), chat: load("chat", []), letters: load("letters", []) }); });
     c.on("data", d => onData(d));
     c.on("close", () => { if (conn === c) { clearTimeout(timer); backToLobby("房主離開了，請重新進入房間"); } });
   });
@@ -255,7 +375,19 @@ function action(a, extra) {
 const note = (text, sys = true) => { S.log.push({ text, sys }); S.log = S.log.slice(-40); };
 function stopTimers() { clearTimeout(hostTimer); clearTimeout(hintTimer); S.end = 0; }
 function timer(sec) { clearTimeout(hostTimer); S.total = sec; S.end = Date.now() + sec * 1000; hostTimer = setTimeout(timeUp, sec * 1000); }
-const words = n => shuffle(WORDS[S.cat]).slice(0, n);
+const words = n => shuffle(bankOf(S.cat)).slice(0, n);
+
+// 答對的驚喜
+function celebrate(winners) {
+  const g = pick(SURPRISES);
+  let text = Array.isArray(g.text) ? pick(g.text) : g.text;
+  if (g.bonus) {
+    const n = 1 + Math.floor(Math.random() * 8);
+    winners.forEach(r => S.p[r].score += n);
+    text = `${winners.map(r => S.p[r].name).join("、")} 抽到 +${n} 分！`;
+  }
+  S.boom++; S.surprise = { n: S.boom, icon: g.icon, title: g.title, text };
+}
 
 function startDraw(word) {
   S.word = word; S.phase = "draw"; S.done = {}; S.votes = {};
@@ -268,67 +400,83 @@ function startDraw(word) {
   }, S.secs * 500);
 }
 
-function reveal(text, party) {
+function reveal(text, winners) {
   stopTimers(); S.phase = "reveal"; note(text);
-  if (party) S.boom++;
+  if (winners) celebrate(winners);
 }
 
 function timeUp() {
   if (S.phase !== "draw") return;
   if (S.mode === "relay" && --S.turns > 0) { S.turn = other(S.turn); timer(10); }
-  else if (S.mode === "relay") reveal(`合畫完成！題目是「${S.word}」`, true);
-  else if (S.mode === "duo") reveal(`時間到！一起看看你們的「${S.word}」`, false);
-  else reveal(`⏰ 時間到，答案是「${S.word}」`, false);
+  else if (S.mode === "relay") reveal(`合畫完成！題目是「${S.word}」`, ["host", "guest"]);
+  else if (S.mode === "duo") reveal(`時間到！一起看看你們的「${S.word}」`);
+  else reveal(`⏰ 時間到，答案是「${S.word}」`);
   sync();
 }
 
 function act(who, d) {
   const drawer = S.drawer, asker = other(drawer), name = S.p[who] && S.p[who].name;
   if (d.a === "hello" && who === "guest" && !S.p.guest) {
-    S.p.guest = { name: String(d.name || "朋友").slice(0, 8), av: String(d.av).slice(0, 4), score: 0 };
+    S.p.guest = { name: String(d.name || "朋友").slice(0, 8), av: String(d.av).slice(0, 4), uid: String(d.uid), score: load("score", {}).theirs || 0 };
+    S.custom = mergeBanks(S.custom, d.banks); S.chat = mergeChat(S.chat, d.chat); S.letters = mergeLetters(S.letters, d.letters);
     S.phase = "menu"; note(`${S.p.guest.name} 進來了！`);
   } else if (d.a === "start" && S.phase === "menu" && MODES[d.mode]) {
-    S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60; S.cat = WORDS[d.cat] ? d.cat : "🎆跨年";
-    S.rule = (d.mode === "guess" || d.mode === "ask") && RULES[d.rule] ? d.rule : "none";
-    S.round++; S.word = ""; strokes = [];
-    note(`── ${MODES[d.mode][0]} ──`);
-    if (d.mode === "ask") S.phase = "setWord";
-    else if (d.mode === "guess") { S.phase = "choose"; S.choices = words(3); }
+    S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60;
+    S.source = d.source === "manual" ? "manual" : "bank";
+    S.cat = catNames(S.custom).includes(d.cat) ? d.cat : "🎆跨年";
+    S.round++; S.word = ""; S.surprise = null; strokes = [];
+    note(`── ${MODES[d.mode][0]}｜${SOURCES[S.source]} ──`);
+    // 誰來決定題目：「我出你畫」是對方，其他是這回合的畫家
+    S.chooser = d.mode === "ask" ? asker : drawer;
+    if (S.source === "manual") S.phase = "setWord";
+    else if (d.mode === "guess" || d.mode === "ask") { S.phase = "choose"; S.choices = words(3); }
     else startDraw(words(1)[0]);
-  } else if (d.a === "word" && ((S.phase === "setWord" && who === asker) || (S.phase === "choose" && who === drawer))) {
+  } else if (d.a === "word" && (S.phase === "setWord" || S.phase === "choose") && who === S.chooser) {
     const w = String(d.word).trim().slice(0, 12);
     if (!w || (S.phase === "choose" && !S.choices.includes(w))) return;
     startDraw(w);
-  } else if (d.a === "say") {
-    const text = String(d.text).trim().slice(0, 30);
+  } else if (d.a === "guess" && S.phase === "draw" && S.mode === "guess" && who === asker) {
+    const text = String(d.text).trim().slice(0, 12);
     if (!text) return;
-    if (S.phase === "draw" && S.mode === "guess") {
-      if (who !== asker) return;
-      if (text === S.word) {
-        const points = 5 + Math.ceil((S.end - Date.now()) / 10000);
-        S.p[asker].score += points; S.p[drawer].score += 3;
-        reveal(`🎉 ${name} 猜對「${S.word}」+${points} 分，畫家 +3`, true);
-      } else {
-        const close = [...text].some(ch => S.word.includes(ch));
-        note(`${name}：${text}${close ? "（很接近！🔥）" : ""}`, false);
-      }
-    } else if (S.phase === "draw" && S.mode === "duo") return;   // 默契模式不能偷講
-    else note(`${name}：${text}`, false);
+    if (text === S.word) {
+      const points = 5 + Math.ceil((S.end - Date.now()) / 10000);
+      S.p[asker].score += points; S.p[drawer].score += 3;
+      reveal(`🎉 ${name} 猜對「${S.word}」+${points} 分，畫家 +3`, [asker]);
+    } else {
+      const close = [...text].some(ch => S.word.includes(ch));
+      note(`${name} 猜：${text}${close ? "（很接近！🔥）" : ""}`, false);
+    }
+  } else if (d.a === "say") {
+    let text = String(d.text).trim().slice(0, 60);
+    if (!text || !S.p.guest) return;
+    // 猜題中，畫家不能在聊天室洩漏答案
+    if (S.phase === "draw" && S.mode === "guess" && who === drawer && [...S.word].some(ch => text.includes(ch))) text = "🤐（差點說出答案）";
+    S.chat = mergeChat(S.chat, [{ id: rid(), uid: S.p[who].uid, av: S.p[who].av, text, t: Date.now() }]);
+  } else if (d.a === "letter") {
+    const text = String(d.text).trim().slice(0, 1000);
+    if (!text) return;
+    S.letters = mergeLetters(S.letters, [{ id: rid(), uid: S.p[who].uid, name: S.p[who].name, text, t: Date.now() }]);
+  } else if (d.a === "addWords") {
+    const n = String(d.name).trim().slice(0, 10) || "我的題庫";
+    S.custom = mergeBanks(S.custom, { [n]: String(d.words).split(/[,，、\n]+/) });
+  } else if (d.a === "delBank" && Object.hasOwn(S.custom, d.name)) {
+    delete S.custom[d.name];
+    if (!catNames(S.custom).includes(S.cat)) S.cat = "🎆跨年";
   } else if (d.a === "emoji") {
     const e = String(d.e).slice(0, 4); floatEmoji(e); send({ t: "fx", e }); return;
   } else if (d.a === "good" && S.phase === "draw" && S.mode === "ask" && who === asker) {
-    S.p[drawer].score += 5; reveal(`👍 「${S.word}」畫得好！${S.p[drawer].name} +5`, true);
+    S.p[drawer].score += 5; reveal(`👍 「${S.word}」畫得好！${S.p[drawer].name} +5`, [drawer]);
   } else if (d.a === "done" && S.phase === "draw" && S.mode === "duo") {
     S.done[who] = true;
     if (S.done.host && S.done.guest) reveal(`揭曉！看看你們的「${S.word}」`, false);
   } else if (d.a === "vote" && S.phase === "reveal" && S.mode === "duo" && !(who in S.votes)) {
     S.votes[who] = !!d.yes;
     if ("host" in S.votes && "guest" in S.votes) {
-      if (S.votes.host && S.votes.guest) { S.p.host.score += 5; S.p.guest.score += 5; S.boom++; note("💞 默契滿分！兩人各 +5"); }
+      if (S.votes.host && S.votes.guest) { S.p.host.score += 5; S.p.guest.score += 5; celebrate(["host", "guest"]); note("💞 默契滿分！兩人各 +5"); }
       else note("😂 默契還要再培養一下");
     }
   } else if (d.a === "skip" && S.phase === "draw" && (who === drawer || S.mode === "relay")) {
-    reveal(`跳過！題目是「${S.word}」`, false);
+    reveal(`跳過！題目是「${S.word}」`);
   } else if (d.a === "back" && S.phase === "reveal") {
     S.phase = "menu"; S.drawer = asker; strokes = []; S.round++;
   } else if (d.a === "finish" && S.phase === "menu") {
@@ -358,10 +506,23 @@ function apply(v) {
   if (!view || view.round !== v.round) { if (me === "guest") strokes = []; current = null; }
   if (v.phase !== "draw" || (v.mode === "relay" && v.turn !== me)) current = null;
   view = v; endAt = Date.now() + v.left;
-  if (v.boom > lastBoom) fireworks();
+  const party = v.boom > lastBoom;
   lastBoom = v.boom;
   render();
-  if (justEnded && v.word) album.push(makeCard());
+  if (party) { fireworks(); if (v.surprise) openGift(v.surprise); }
+  renderLetters(v.letters);
+  // 保存到自己的手機
+  const stored = load("letters", []);
+  const known = new Set(stored.map(l => l.id));
+  if (seenChat !== null && v.letters.some(l => l.uid !== uid && !known.has(l.id))) toast("💌 你收到一封秘密信件");
+  save("letters", mergeLetters(stored, v.letters));
+  save("banks", v.custom); save("chat", v.chat);
+  if (v.p.host && v.p.guest) save("score", { mine: v.p[me].score, theirs: v.p[other(me)].score });
+  // 對方傳訊息時跳出提醒
+  const last = v.chat[v.chat.length - 1];
+  if (seenChat !== null && last && last.id !== seenChat && last.uid !== uid) toast(`${last.av} ${last.text}`);
+  seenChat = last ? last.id : "";
+  if (justEnded && v.word) { album.push(makeCard()); album = album.slice(-20); saveAlbum(); render(); }
 }
 
 const canDraw = () => view && view.phase === "draw" &&
@@ -381,12 +542,13 @@ function render() {
   let t = "";
   if (v.phase === "waiting") t = "等另一半輸入密碼中…";
   if (v.phase === "menu") t = "選一個玩法（任何一人都能按）";
-  if (v.phase === "setWord") t = iDraw ? "等對方出題…" : "出題時間！";
-  if (v.phase === "choose") t = iDraw ? "選一個題目來畫" : "對方正在選題目…";
+  const mine = v.chooser === me;
+  if (v.phase === "setWord") t = mine ? "✍️ 你來出題！" : "等對方出題…";
+  if (v.phase === "choose") t = mine ? "選一個題目" : "對方正在選題目…";
   if (drawing) {
     if (m === "duo") t = v.done[me] ? "畫好了！等對方…" : `偷偷畫：${v.word}`;
     else if (m === "relay") t = `題目：${v.word}｜${v.turn === me ? "換你畫 ✏️" : "對方畫"}（剩 ${v.turns} 棒）`;
-    else if (iDraw) t = `請畫：${v.word}` + (v.rule === "none" ? "" : `（${RULES[v.rule]}）`);
+    else if (iDraw) t = `請畫：${v.word}`;
     else t = m === "ask" ? `對方正在畫「${v.word}」` : `猜猜看：${v.hint.join(" ")}`;
   }
   if (end) t = v.word ? `答案：${v.word}` : "回合結束";
@@ -394,19 +556,26 @@ function render() {
 
   show("timer", drawing);
   show("menu", v.phase === "menu");
-  show("setWord", v.phase === "setWord" && !iDraw);
-  show("choose", v.phase === "choose" && iDraw);
+  show("setWord", v.phase === "setWord" && mine);
+  show("choose", v.phase === "choose" && mine);
+  show("banks", v.phase === "menu" && banksOpen);
+  show("catRow", source === "bank");
+  $("cats").replaceChildren(...catNames(v.custom).map(k => btn(k, () => { cat = k; render(); }, k === cat ? "on" : "ghost")));
+  $("bankList").replaceChildren(...Object.entries(v.custom).map(([n, w]) => {
+    const row = el("p", `${n}（${w.length} 題）：${w.join("、")} `);
+    row.append(btn("刪除", () => confirm(`刪除題庫「${n}」？`) && action("delBank", { name: n }), "ghost"));
+    return row;
+  }));
   show("boards", drawing || end);
   show("left", drawing || end);
   show("tools", canDraw());
-  show("undo", v.rule !== "one");
-  show("clear", v.rule !== "one" && m !== "relay");
+  show("clear", m !== "relay");
   show("judge", drawing && m === "ask" && !iDraw);
   show("vote", end && m === "duo" && !(me in v.votes));
   show("done", drawing && m === "duo" && !v.done[me]);
   show("skip", drawing && (m === "relay" || (m !== "duo" && iDraw)));
   show("save", end && !!v.word);
-  $("album").textContent = `📚 今晚畫冊（${album.length}）`;
+  $("album").textContent = `📚 我的畫冊（${album.length}）`;
   $("album").disabled = !album.length;
   show("back", end);
   show("fig2", end && m === "duo");
@@ -415,11 +584,12 @@ function render() {
 
   $("choose").replaceChildren(...(v.choices || []).map(w => btn(w, () => action("word", { word: w }))));
 
-  const guessing = drawing && m === "guess";
-  $("text").disabled = $("send").disabled = (guessing && iDraw) || (drawing && m === "duo");
-  $("text").placeholder = guessing ? (iDraw ? "畫家不能打字喔" : "在這裡猜答案！") : drawing && m === "duo" ? "默契考驗中，禁止偷講" : "聊天…";
+  show("guessRow", drawing && m === "guess" && !iDraw);
+  show("log", v.phase !== "menu" && v.phase !== "waiting");
   $("log").replaceChildren(...v.log.map(l => el("div", l.text, l.sys ? "sys" : "")));
   $("log").scrollTop = $("log").scrollHeight;
+  $("chat").replaceChildren(...v.chat.map(c => el("div", c.uid === uid ? c.text : `${c.av} ${c.text}`, c.uid === uid ? "msg mine" : "msg")));
+  $("chat").scrollTop = $("chat").scrollHeight;
   redraw();
 }
 
@@ -441,7 +611,6 @@ function redraw() {
   let list = strokes;
   if (v.mode === "duo") list = strokes.filter(s => s.o === me);
   if (v.mode === "duo" && v.phase === "reveal") paint(cv2, strokes.filter(s => s.o !== me));
-  if (v.phase === "draw" && v.rule === "blind" && v.drawer === me) list = [];
   paint(cv, list);
 }
 
@@ -451,7 +620,6 @@ function pos(e) {
 }
 cv.onpointerdown = e => {
   if (!canDraw() || !e.isPrimary) return;
-  if (view.rule === "one" && strokes.some(s => s.o === me)) return;
   cv.setPointerCapture(e.pointerId); current = e.pointerId;
   myDraw({ op: "begin", stroke: { color: erasing ? "#ffffff" : color, size: erasing ? 40 : size, points: [pos(e)] } });
 };
@@ -462,31 +630,64 @@ cv.onpointerup = cv.onpointercancel = () => current = null;
 function makeCard() {
   const out = document.createElement("canvas"); out.width = 1080; out.height = 1350;
   const c = out.getContext("2d"), two = view.mode === "duo";
-  const bg = c.createLinearGradient(0, 0, 1080, 1350);
-  bg.addColorStop(0, "#0b1030"); bg.addColorStop(.55, "#241451"); bg.addColorStop(1, "#4a1740");
-  c.fillStyle = bg; c.fillRect(0, 0, 1080, 1350);
-  // 背景小煙火
-  [[110, 130], [975, 190], [90, 1240], [990, 1180]].forEach(([x, y], k) => {
-    c.fillStyle = ["#ffd36b", "#ff5d73", "#6be8ff", "#b98cff"][k];
-    for (let i = 0; i < 36; i++) {
-      const a = i / 12 * Math.PI * 2, r = 30 + Math.floor(i / 12) * 24;
-      c.beginPath(); c.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, 5 - Math.floor(i / 12), 0, 7); c.fill();
-    }
-  });
+  cardBackground(c, 1080, 1350);
+  c.fillStyle = "#fffdf3e6"; c.fillRect(30, 30, 920, 80);
+  c.fillRect(30, two ? 115 : 135, 1020, two ? 1215 : 1155);
   const text = (t, y, px, col) => { c.fillStyle = col; c.font = `bold ${px}px sans-serif`; c.textAlign = "center"; c.fillText(t, 540, y, 960); };
-  text("🎆 HELLO 2027 🎆", 90, 62, "#ffd36b");
+  text("HELLO 2027", 92, 58, "#3f7d58");
   const who = r => view.p[r] ? `${view.p[r].av} ${view.p[r].name}` : "";
-  const art = (src, x, y, w) => { c.fillStyle = "#ffd36b"; c.fillRect(x - 10, y - 10, w + 20, w * .75 + 20); c.drawImage(src, x, y, w, w * .75); };
+  const art = (src, x, y, w) => { c.fillStyle = "#9fbf86"; c.fillRect(x - 10, y - 10, w + 20, w * .75 + 20); c.drawImage(src, x, y, w, w * .75); };
   if (two) {
-    text(who(me), 145, 32, "#fff"); art(cv, 200, 170, 680);
-    text(who(other(me)), 725, 32, "#fff"); art(cv2, 200, 750, 680);
+    text(who(me), 145, 32, "#3b3a2e"); art(cv, 200, 170, 680);
+    text(who(other(me)), 725, 32, "#3b3a2e"); art(cv2, 200, 750, 680);
   } else art(cv, 60, 250, 960);
-  text(`「${view.word}」`, two ? 1335 - 25 : 1110, two ? 44 : 76, "#fff");
+  text(`「${view.word}」`, two ? 1335 - 25 : 1110, two ? 44 : 76, "#3b3a2e");
   if (!two) {
-    text(MODES[view.mode][0], 180, 36, "#ffe9b8");
-    text(view.mode === "relay" ? `${who("host")} ＆ ${who("guest")} 合畫` : `畫家：${who(view.drawer)}`, 1190, 36, "#ffe9b8");
-    text(new Date().toLocaleDateString("zh-TW"), 1260, 30, "#ffffffaa");
+    text(MODES[view.mode][0], 180, 36, "#6d6a52");
+    text(view.mode === "relay" ? `${who("host")} ＆ ${who("guest")} 合畫` : `畫家：${who(view.drawer)}`, 1190, 36, "#6d6a52");
+    text(new Date().toLocaleDateString("zh-TW"), 1260, 30, "#6d6a52");
   }
+  return out.toDataURL("image/jpeg", .92);
+}
+
+// 紀念卡背景：天空、太陽、山
+function cardBackground(c, w, h) {
+  const t = THEMES[theme], bg = c.createLinearGradient(0, 0, 0, h);
+  t.sky.forEach((col, i) => bg.addColorStop(i / (t.sky.length - 1), col));
+  c.fillStyle = bg; c.fillRect(0, 0, w, h);
+  c.fillStyle = t.sun; c.beginPath(); c.arc(w - 130, 120, 62, 0, 7); c.fill();
+  [[230, t.hills[0], 90], [150, t.hills[1], 60], [80, t.hills[2], 35]].forEach(([base, col, amp], k) => {
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
+    for (let x = 0; x <= w; x += 20) c.lineTo(x, h - base - amp * Math.sin(x / (150 - k * 25) + k * 2));
+    c.lineTo(w, h); c.fill();
+  });
+}
+function letterCard(l) {
+  const out = document.createElement("canvas"), c = out.getContext("2d"), font = '40px "PingFang TC", "Microsoft JhengHei", serif';
+  c.font = font;
+  // 依寬度自動換行
+  const lines = [];
+  for (const part of l.text.split("\n")) {
+    let line = "";
+    for (const ch of part) {
+      if (line && c.measureText(line + ch).width > 860) { lines.push(line); line = ""; }
+      line += ch;
+    }
+    lines.push(line);
+  }
+  out.width = 1080; out.height = Math.max(1350, 420 + lines.length * 64);
+  cardBackground(c, out.width, out.height);
+  c.fillStyle = "#fffdf3f2"; c.fillRect(60, 170, 960, out.height - 300);
+  c.fillStyle = "#fffdf3e6"; c.fillRect(300, 55, 480, 85);
+  c.fillStyle = "#3f7d58"; c.font = "bold 50px sans-serif"; c.textAlign = "center"; c.fillText("💌 給你的信", 540, 115);
+  c.textAlign = "left"; c.font = font;
+  lines.forEach((t, i) => {
+    const y = 250 + i * 64;
+    c.fillStyle = "#f2d6c4"; c.fillRect(100, y + 14, 880, 2);
+    c.fillStyle = "#5b3a32"; c.fillText(t, 110, y);
+  });
+  c.textAlign = "right"; c.fillStyle = "#6d6a52"; c.font = "32px sans-serif";
+  c.fillText(`${l.name}・${new Date(l.t).toLocaleDateString("zh-TW")}`, 980, out.height - 165);
   return out.toDataURL("image/jpeg", .92);
 }
 
@@ -500,7 +701,7 @@ function fireworks() {
   const f = $("fx"), c = f.getContext("2d");
   f.width = innerWidth; f.height = innerHeight;
   for (let k = 0; k < 5; k++) {
-    const x = Math.random() * f.width, y = 60 + Math.random() * f.height * .5, hue = Math.random() * 360;
+    const x = Math.random() * f.width, y = 60 + Math.random() * f.height * .5, hue = Math.random() * 60;
     for (let i = 0; i < 50; i++) {
       const a = Math.random() * 7, s = 1 + Math.random() * 4;
       sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 60 + Math.random() * 30, hue });
@@ -511,10 +712,48 @@ function fireworks() {
   (function step() {
     c.clearRect(0, 0, f.width, f.height);
     sparks = sparks.filter(p => --p.life > 0);
-    for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vy += .05; c.fillStyle = `hsla(${p.hue},100%,65%,${p.life / 60})`; c.fillRect(p.x, p.y, 4, 4); }
+    for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vy += .05; c.fillStyle = `hsla(${p.hue},90%,60%,${p.life / 60})`; c.beginPath(); c.arc(p.x, p.y, 2.5, 0, 7); c.fill(); }
     if (sparks.length) requestAnimationFrame(step); else animating = false;
   })();
 }
+
+function openGift(g) {
+  $("sIcon").textContent = g.icon; $("sTitle").textContent = g.title; $("sText").textContent = g.text;
+  show("surprise", true);
+  for (let i = 0; i < 18; i++) setTimeout(() => floatEmoji(pick([g.icon, "🍃", "✨"])), i * 110);
+}
+function toast(text) {
+  $("toast").textContent = text; show("toast", true);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => show("toast", false), 3000);
+}
+
+// ---------- 秘密信件 ----------
+let shownLetters = "";
+function renderLetters(list) {
+  const theirs = list.filter(l => l.uid !== uid).length;
+  $("secret").textContent = `💌 秘密任務${theirs ? `（${theirs}）` : ""}`;
+  const key = list.map(l => l.id + l.text.length).join();
+  if (key === shownLetters) return;          // 信沒變就不重畫，閱讀時才不會跳動
+  shownLetters = key;
+  const nodes = list.filter(l => l.text).map(l => {
+    const paper = el("div", l.text, "paper");
+    paper.append(el("div", `— ${l.name}　${new Date(l.t).toLocaleDateString("zh-TW")}`, "sign"));
+    const keep = btn("📸 存成圖片", () => openViewer(0, [letterCard(l)]), "ghost");
+    const box = el("div", ""); box.append(paper, keep);
+    return box;
+  });
+  $("letters").replaceChildren(...nodes);
+}
+
+// ---------- 風景 ----------
+let theme = load("theme", new Date().getHours() < 12 ? "sunrise" : "sunset");
+function setTheme(name) {
+  theme = THEMES[name] ? name : "sunrise";
+  document.documentElement.dataset.theme = theme;
+  save("theme", theme);
+}
+setTheme(theme);
+chooser($("themes"), Object.entries(THEMES).map(([k, t]) => [k, t.name, "ghost"]), theme, setTheme);
 
 // ---------- 倒數 ----------
 setInterval(() => {
@@ -543,10 +782,10 @@ function chooser(box, items, selected, onPick) {
 }
 chooser($("avatars"), ["🐑","🐱","🐶","🐰","🐻","🦊"].map(a => [a, a, "ghost av"]), profile.av, a => profile.av = a);
 chooser($("secs"), SECONDS.map(n => [n, n + " 秒", "ghost"]), secs, n => secs = n);
-chooser($("cats"), Object.keys(WORDS).map(k => [k, k, "ghost"]), cat, k => cat = k);
-chooser($("rules"), Object.entries(RULES).map(([k, n]) => [k, n, "ghost"]), rule, k => rule = k);
+chooser($("sources"), Object.entries(SOURCES).map(([k, n]) => [k, n, "ghost"]), source, k => { source = k; show("catRow", k === "bank"); });
+$("name").value = profile.name; $("room").value = load("room", "");
 for (const [k, [title, desc]] of Object.entries(MODES)) {
-  const b = btn(title, () => action("start", { mode: k, cat, rule, secs }));
+  const b = btn(title, () => action("start", { mode: k, cat, source, secs }));
   b.id = "mode-" + k; b.append(el("small", desc)); $("modes").append(b);
 }
 const COLORS = ["#222222","#e63946","#f77f00","#ffbe0b","#2a9d3f","#1d7fd8","#7b2cbf","#ff70a6","#8d5524"];
@@ -559,11 +798,25 @@ document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
 $("eraser").onclick = () => { erasing = !erasing; $("eraser").classList.toggle("on", erasing); };
 $("undo").onclick = () => myDraw({ op: "undo" });
 $("clear").onclick = () => myDraw({ op: "clear" });
-["👏","😂","❤️","😱","🎉","🤔"].forEach(e => $("emojis").append(btn(e, () => action("emoji", { e }), "ghost")));
+["👏","😂","🌸","😱","🎉","🤔"].forEach(e => $("emojis").append(btn(e, () => action("emoji", { e }), "ghost")));
 
 $("send").onclick = () => { action("say", { text: $("text").value }); $("text").value = ""; };
+$("sendGuess").onclick = () => { action("guess", { text: $("guess").value }); $("guess").value = ""; };
+$("banksBtn").onclick = () => { banksOpen = !banksOpen; show("banks", banksOpen); };
+$("addBank").onclick = () => {
+  if (!$("bankWords").value.trim()) return;
+  action("addWords", { name: $("bankName").value, words: $("bankWords").value }); $("bankWords").value = ""; toast("已加入題庫 ✅");
+};
+$("secret").onclick = () => show("mail", true);
+$("mailClose").onclick = () => show("mail", false);
+$("sendLetter").onclick = () => {
+  if (!$("letter").value.trim()) return;
+  if (me === "guest" && !(conn && conn.open)) return toast("還沒連上對方，先別關掉");
+  action("letter", { text: $("letter").value }); $("letter").value = ""; toast("寄出了 💌");
+};
+$("sClose").onclick = () => show("surprise", false);
 $("sendWord").onclick = () => { action("word", { word: $("word").value }); $("word").value = ""; };
-$("randomWord").onclick = () => $("word").value = pick(WORDS[view.cat]);
+$("randomWord").onclick = () => $("word").value = pick([...(WORDS[cat] || []), ...(view.custom[cat] || [])]);
 $("good").onclick = () => action("good");
 $("yes").onclick = () => action("vote", { yes: true });
 $("no").onclick = () => action("vote", { yes: false });
@@ -571,34 +824,35 @@ $("done").onclick = () => action("done");
 $("skip").onclick = () => action("skip");
 $("back").onclick = () => action("back");
 $("finish").onclick = () => action("finish");
-$("save").onclick = () => openViewer(album.length - 1);
-$("album").onclick = () => openViewer(0);
+$("save").onclick = () => openViewer(album.length - 1, album);
+$("album").onclick = () => openViewer(0, album);
 $("prev").onclick = () => openViewer(page - 1);
 $("next").onclick = () => openViewer(page + 1);
 $("close").onclick = () => show("viewer", false);
 $("download").onclick = () => {
   const a = document.createElement("a");
-  a.href = album[page]; a.download = `2027-drawing-${page + 1}.jpg`;
+  a.href = shots[page]; a.download = `2027-love-${page + 1}.jpg`;
   document.body.append(a); a.click(); a.remove();
 };
 // 手機支援的話，直接叫出系統的分享選單
 function cardFile() {
-  const bytes = Uint8Array.from(atob(album[page].split(",")[1]), ch => ch.charCodeAt(0));
-  return new File([bytes], `2027-drawing-${page + 1}.jpg`, { type: "image/jpeg" });
+  const bytes = Uint8Array.from(atob(shots[page].split(",")[1]), ch => ch.charCodeAt(0));
+  return new File([bytes], `2027-love-${page + 1}.jpg`, { type: "image/jpeg" });
 }
 $("share").onclick = () => navigator.share({ files: [cardFile()] }).catch(() => {});
 
-function openViewer(i) {
-  if (!album.length) return;
-  page = (i + album.length) % album.length;
-  $("shot").src = album[page];
-  $("page").textContent = `${page + 1} / ${album.length}`;
+function openViewer(i, list = shots) {
+  if (!list.length) return;
+  shots = list;
+  page = (i + shots.length) % shots.length;
+  $("shot").src = shots[page];
+  $("page").textContent = `${page + 1} / ${shots.length}`;
   show("share", !!(navigator.canShare && navigator.canShare({ files: [cardFile()] })));
   show("viewer", true);
 }
 $("enter").onclick = enterRoom;
 const onEnter = (input, button) => $(input).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $(button).click(); };
-onEnter("room", "enter"); onEnter("word", "sendWord"); onEnter("text", "send");
+onEnter("room", "enter"); onEnter("word", "sendWord"); onEnter("text", "send"); onEnter("guess", "sendGuess");
 
 window.addEventListener("pagehide", () => { if (conn) conn.close(); if (peer) peer.destroy(); });
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
