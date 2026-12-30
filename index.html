@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你畫我猜・2027 跨年版</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --gold: #ffd36b; --red: #ff5d73; --card: rgba(255,255,255,.09); }
+  body { margin: 0; min-height: 100vh; padding: 10px; color: #fff; text-align: center;
+         background: linear-gradient(160deg, #0b1030, #241451 55%, #4a1740) fixed;
+         font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .hide { display: none !important; }
+  h1 { margin: 6px 0; font-size: 28px; color: var(--gold); text-shadow: 0 0 18px #ffb30088; }
+  #countdown { font-size: 14px; color: #ffe9b8; margin-bottom: 8px; }
+  input, button { font: inherit; font-size: 16px; border-radius: 12px; border: 0; padding: 10px 14px; max-width: 100%; }
+  input { background: #fff; color: #222; }
+  button { background: var(--gold); color: #3a1d00; font-weight: bold; cursor: pointer; margin: 3px; }
+  button.ghost { background: var(--card); color: #fff; border: 1px solid #ffffff44; }
+  button.on { background: var(--red); color: #fff; }
+  button:disabled, input:disabled { opacity: .45; cursor: default; }
+  .card { background: var(--card); border-radius: 18px; padding: 14px; margin: 8px 0; }
+  #lobby { max-width: 420px; margin: 0 auto; }
+  #lobby input { width: 100%; margin: 5px 0; text-align: center; }
+  .av { font-size: 24px; padding: 5px 9px; }
+  #players { display: flex; gap: 8px; align-items: center; }
+  .player { flex: 1; background: var(--card); border-radius: 14px; padding: 6px; }
+  .player.drawing { outline: 2px solid var(--gold); }
+  .player b { font-size: 20px; color: var(--gold); }
+  #modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #modes button { margin: 0; padding: 14px 8px; }
+  #modes small { display: block; font-weight: normal; margin-top: 4px; }
+  #status { font-size: 20px; font-weight: bold; margin: 8px 0; }
+  #timer { height: 10px; background: #ffffff22; border-radius: 9px; overflow: hidden; }
+  #bar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }
+  #play { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: flex-start; }
+  #left { flex: 1 1 440px; min-width: 0; }
+  #right { flex: 1 1 240px; min-width: 0; }
+  #boards { display: flex; gap: 8px; margin-top: 8px; }
+  #boards figure { flex: 1; margin: 0; min-width: 0; }
+  canvas.board { width: 100%; background: #fff; border-radius: 14px; touch-action: none; display: block; }
+  figcaption { font-size: 14px; }
+  .color { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #fff; }
+  .color.on { outline: 3px solid var(--gold); background-clip: content-box; }
+  #log { height: 170px; overflow-y: auto; text-align: left; font-size: 15px; background: #0005; border-radius: 12px; padding: 8px; }
+  #log div { margin-bottom: 4px; overflow-wrap: anywhere; }
+  #log .sys { color: var(--gold); }
+  #say { display: flex; margin-top: 6px; } #text { flex: 1; min-width: 0; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .float { position: fixed; bottom: 60px; font-size: 48px; pointer-events: none; animation: up 1.8s ease-out forwards; }
+  @keyframes up { to { transform: translateY(-60vh); opacity: 0; } }
+  #viewer { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 12px; background: #080a20f2; }
+  #shot { max-width: 100%; max-height: 66vh; border-radius: 12px; }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <h1>🎆 你畫我猜・2027</h1>
+  <div id="countdown"></div>
+
+  <div id="lobby" class="card">
+    <p>雙人限定 💞 兩人輸入同一組密碼</p>
+    <input id="name" maxlength="8" placeholder="你的暱稱">
+    <div id="avatars"></div>
+    <input id="room" inputmode="numeric" type="password" placeholder="房間密碼">
+    <button id="enter">進入房間 🚀</button>
+  </div>
+
+  <div id="game" class="hide">
+    <div id="players"></div>
+    <div id="status"></div>
+    <div id="timer" class="hide"><div id="bar"></div></div>
+
+    <div id="menu" class="hide card">
+      <div id="modes"></div>
+      <div id="options">
+        <p>限時 <span id="secs"></span></p>
+        <p>題庫 <span id="cats"></span></p>
+        <p>搗蛋規則 <span id="rules"></span></p>
+      </div>
+      <button id="album" class="ghost">📚 今晚畫冊</button>
+      <button id="finish" class="ghost">🏆 結算今晚戰績</button>
+    </div>
+
+    <div id="setWord" class="hide card">
+      <input id="word" maxlength="12" placeholder="出一個題目給對方">
+      <button id="sendWord">出題</button>
+      <button id="randomWord" class="ghost">🎲 幫我想</button>
+    </div>
+    <div id="choose" class="hide card"></div>
+
+    <div id="play">
+      <div id="left">
+        <div id="boards">
+          <figure><figcaption id="cap1"></figcaption><canvas id="cv" class="board" width="800" height="600"></canvas></figure>
+          <figure id="fig2" class="hide"><figcaption id="cap2"></figcaption><canvas id="cv2" class="board" width="800" height="600"></canvas></figure>
+        </div>
+        <div id="tools" class="hide">
+          <div id="colors"></div>
+          <button class="ghost" data-size="4">細</button><button class="ghost on" data-size="10">中</button><button class="ghost" data-size="26">粗</button>
+          <button id="eraser" class="ghost">橡皮擦</button>
+          <button id="undo" class="ghost">上一步</button>
+          <button id="clear" class="ghost">清除</button>
+        </div>
+        <div id="judge" class="hide"><button id="good">👍 畫得好！給分</button></div>
+        <div id="vote" class="hide"><button id="yes">💞 好有默契</button><button id="no" class="ghost">😂 差超多</button></div>
+        <button id="done" class="hide">✅ 我畫好了</button>
+        <button id="skip" class="hide ghost">跳過這回合</button>
+        <button id="save" class="hide ghost">📸 存下這張畫</button>
+        <button id="back" class="hide">回到選單 ➡️</button>
+      </div>
+      <div id="right">
+        <div id="log"></div>
+        <div id="say"><input id="text" maxlength="30"><button id="send">送出</button></div>
+        <div id="emojis"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="viewer" class="hide">
+  <p>手機可以<b>長按圖片</b>儲存</p>
+  <img id="shot" alt="畫作紀念卡">
+  <div>
+    <button id="prev" class="ghost">⬅️</button> <span id="page"></span> <button id="next" class="ghost">➡️</button>
+  </div>
+  <button id="share">📤 分享／存到相簿</button>
+  <button id="download">⬇️ 下載圖片</button>
+  <button id="close" class="ghost">關閉</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+// ====== 可以自己修改的地方 ======
+const ALLOWED_ROOMS = ["0906"];          // 房間密碼
+const PREFIX = "nihua2027-7k3q9x-";      // 避免跟別人撞號的代號
+const WORDS = {
+  "🎆跨年": "煙火,倒數,紅包,香檳,跨年演唱會,新年願望,日出,春聯,鞭炮,火鍋,羊,101大樓,擁抱,許願,時鐘,氣球,燈籠,年夜飯".split(","),
+  "🐶動物": "貓,狗,長頸鹿,大象,企鵝,章魚,蝴蝶,恐龍,兔子,烏龜,鯊魚,無尾熊,孔雀,蝸牛".split(","),
+  "🍜美食": "珍珠奶茶,漢堡,壽司,冰淇淋,西瓜,香蕉,臭豆腐,小籠包,披薩,蛋糕,雞排,拉麵".split(","),
+  "🏠生活": "雨傘,眼鏡,牙刷,吉他,手機,冰箱,腳踏車,飛機,枕頭,鑰匙,背包,電風扇".split(","),
+  "🤸動作": "睡覺,游泳,釣魚,跳舞,刷牙,放風箏,打噴嚏,自拍,告白,賴床,爬山,唱歌".split(",")
+};
+const MODES = {
+  guess: ["🔍 限時猜猜", "系統出題・越快猜中分越高"],
+  ask:   ["📝 我出你畫", "對方出題・你來畫"],
+  duo:   ["💞 默契考驗", "同題各自畫・最後揭曉"],
+  relay: ["🤝 接力合畫", "一人 10 秒・合畫一張"]
+};
+const RULES = { none: "正常", one: "一筆畫", blind: "蒙眼畫" };
+const SECONDS = [30, 40, 50, 60];           // 可選的限時秒數
+// ================================
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), cv2 = $("cv2");
+const other = r => r === "host" ? "guest" : "host";
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => [...a].sort(() => Math.random() - 0.5);
+
+let peer, conn, me, room;
+let S = null, view = null, strokes = [], current = null, hostTimer, hintTimer;
+let color = "#222222", size = 10, erasing = false, cat = "🎆跨年", rule = "none", secs = 60;
+let album = [], page = 0;
+let profile = { name: "", av: "🐑" }, endAt = 0, lastBoom = 0;
+
+const show = (id, yes) => $(id).classList.toggle("hide", !yes);
+function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+function btn(text, fn, cls) { const b = el("button", text, cls); b.onclick = fn; return b; }
+
+// ---------- 連線 ----------
+function backToLobby(text) {
+  const p = peer; peer = null; conn = null;
+  if (p) p.destroy();
+  clearTimeout(hostTimer); clearTimeout(hintTimer);
+  S = view = null; strokes = []; lastBoom = 0; album = [];
+  show("viewer", false);
+  show("lobby", true); show("game", false); $("enter").disabled = false;
+  if (text) alert(text);
+}
+
+function enterRoom() {
+  room = $("room").value.trim();
+  if (!ALLOWED_ROOMS.includes(room)) return alert("密碼不對喔");
+  profile.name = $("name").value.trim();
+  $("enter").disabled = true;
+  const id = PREFIX + room;
+  const p = peer = new Peer(id);          // 先當房主；號碼有人用了就加入對方
+  p.on("open", () => {
+    me = "host";
+    S = { phase: "waiting", mode: "guess", drawer: "host", word: "", choices: [], cat, rule, secs, round: 0,
+          p: { host: { ...profile, name: profile.name || "房主", score: 0 }, guest: null },
+          log: [], done: {}, votes: {}, turn: "host", turns: 0, hint: [], boom: 0 };
+    openGame(); sync();
+  });
+  p.on("connection", c => {
+    if (conn) { c.on("open", () => { c.send({ t: "full" }); setTimeout(() => c.close(), 500); }); return; }
+    conn = c;
+    c.on("data", d => onData(d));
+    c.on("close", () => {
+      if (conn !== c) return;
+      conn = null; stopTimers(); strokes = [];
+      S.phase = "waiting"; S.p.guest = null; S.p.host.score = 0; note("對方離開了"); sync();
+    });
+  });
+  p.on("error", err => {
+    if (peer !== p) return;
+    if (err.type === "unavailable-id") { p.destroy(); joinRoom(id); }
+    else if (!conn) backToLobby("連線失敗（" + err.type + "），請檢查網路後再試一次");
+  });
+  p.on("disconnected", () => { if (peer === p && !p.destroyed) p.reconnect(); });
+}
+
+function joinRoom(id) {
+  const p = peer = new Peer();
+  const timer = setTimeout(() => {
+    if (peer === p && !view) backToLobby("連不到對方。請等 30 秒再試，或換個網路");
+  }, 15000);
+  p.on("open", () => {
+    me = "guest";
+    const c = conn = p.connect(id, { reliable: true });
+    c.on("open", () => { openGame(); c.send({ t: "action", a: "hello", ...profile }); });
+    c.on("data", d => onData(d));
+    c.on("close", () => { if (conn === c) { clearTimeout(timer); backToLobby("房主離開了，請重新進入房間"); } });
+  });
+  p.on("error", err => { if (peer === p) { clearTimeout(timer); backToLobby("連線失敗（" + err.type + "），請再試一次"); } });
+}
+
+function openGame() { show("lobby", false); show("game", true); }
+const send = d => { if (conn && conn.open) conn.send(d); };
+
+function onData(d) {
+  if (d.t === "full") return backToLobby("這個房間已經有兩個人了（本遊戲僅限兩人）");
+  if (d.t === "state" && me === "guest") apply(d.view);
+  else if (d.t === "action" && me === "host") act("guest", d);
+  else if (d.t === "fx") floatEmoji(d.e);
+  else if (d.t === "draw" && view && d.r === view.round) { drawOp(d, other(me)); redraw(); }
+}
+
+function drawOp(d, o) {
+  const mine = () => strokes.map(s => s.o).lastIndexOf(o);
+  if (d.op === "begin") strokes.push({ ...d.stroke, o });
+  else if (d.op === "point") { const i = mine(); if (i >= 0) strokes[i].points.push(d.p); }
+  else if (d.op === "undo") { const i = mine(); if (i >= 0) strokes.splice(i, 1); }
+  else if (d.op === "clear") strokes = strokes.filter(s => s.o !== o);
+}
+function myDraw(d) { drawOp(d, me); redraw(); send({ t: "draw", r: view.round, ...d }); }
+
+// ---------- 遊戲規則（由房主裁判） ----------
+function action(a, extra) {
+  const d = { t: "action", a, ...extra };
+  if (me === "host") act("host", d); else send(d);
+}
+const note = (text, sys = true) => { S.log.push({ text, sys }); S.log = S.log.slice(-40); };
+function stopTimers() { clearTimeout(hostTimer); clearTimeout(hintTimer); S.end = 0; }
+function timer(sec) { clearTimeout(hostTimer); S.total = sec; S.end = Date.now() + sec * 1000; hostTimer = setTimeout(timeUp, sec * 1000); }
+const words = n => shuffle(WORDS[S.cat]).slice(0, n);
+
+function startDraw(word) {
+  S.word = word; S.phase = "draw"; S.done = {}; S.votes = {};
+  S.hint = [...word].map(() => "＿");
+  if (S.mode === "relay") { S.turn = S.drawer; S.turns = 6; timer(10); }
+  else timer(S.secs);
+  if (S.mode === "guess" && word.length > 1) hintTimer = setTimeout(() => {
+    const i = Math.floor(Math.random() * word.length);
+    S.hint[i] = [...word][i]; note("💡 提示出現了！"); sync();
+  }, S.secs * 500);
+}
+
+function reveal(text, party) {
+  stopTimers(); S.phase = "reveal"; note(text);
+  if (party) S.boom++;
+}
+
+function timeUp() {
+  if (S.phase !== "draw") return;
+  if (S.mode === "relay" && --S.turns > 0) { S.turn = other(S.turn); timer(10); }
+  else if (S.mode === "relay") reveal(`合畫完成！題目是「${S.word}」`, true);
+  else if (S.mode === "duo") reveal(`時間到！一起看看你們的「${S.word}」`, false);
+  else reveal(`⏰ 時間到，答案是「${S.word}」`, false);
+  sync();
+}
+
+function act(who, d) {
+  const drawer = S.drawer, asker = other(drawer), name = S.p[who] && S.p[who].name;
+  if (d.a === "hello" && who === "guest" && !S.p.guest) {
+    S.p.guest = { name: String(d.name || "朋友").slice(0, 8), av: String(d.av).slice(0, 4), score: 0 };
+    S.phase = "menu"; note(`${S.p.guest.name} 進來了！`);
+  } else if (d.a === "start" && S.phase === "menu" && MODES[d.mode]) {
+    S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60; S.cat = WORDS[d.cat] ? d.cat : "🎆跨年";
+    S.rule = (d.mode === "guess" || d.mode === "ask") && RULES[d.rule] ? d.rule : "none";
+    S.round++; S.word = ""; strokes = [];
+    note(`── ${MODES[d.mode][0]} ──`);
+    if (d.mode === "ask") S.phase = "setWord";
+    else if (d.mode === "guess") { S.phase = "choose"; S.choices = words(3); }
+    else startDraw(words(1)[0]);
+  } else if (d.a === "word" && ((S.phase === "setWord" && who === asker) || (S.phase === "choose" && who === drawer))) {
+    const w = String(d.word).trim().slice(0, 12);
+    if (!w || (S.phase === "choose" && !S.choices.includes(w))) return;
+    startDraw(w);
+  } else if (d.a === "say") {
+    const text = String(d.text).trim().slice(0, 30);
+    if (!text) return;
+    if (S.phase === "draw" && S.mode === "guess") {
+      if (who !== asker) return;
+      if (text === S.word) {
+        const points = 5 + Math.ceil((S.end - Date.now()) / 10000);
+        S.p[asker].score += points; S.p[drawer].score += 3;
+        reveal(`🎉 ${name} 猜對「${S.word}」+${points} 分，畫家 +3`, true);
+      } else {
+        const close = [...text].some(ch => S.word.includes(ch));
+        note(`${name}：${text}${close ? "（很接近！🔥）" : ""}`, false);
+      }
+    } else if (S.phase === "draw" && S.mode === "duo") return;   // 默契模式不能偷講
+    else note(`${name}：${text}`, false);
+  } else if (d.a === "emoji") {
+    const e = String(d.e).slice(0, 4); floatEmoji(e); send({ t: "fx", e }); return;
+  } else if (d.a === "good" && S.phase === "draw" && S.mode === "ask" && who === asker) {
+    S.p[drawer].score += 5; reveal(`👍 「${S.word}」畫得好！${S.p[drawer].name} +5`, true);
+  } else if (d.a === "done" && S.phase === "draw" && S.mode === "duo") {
+    S.done[who] = true;
+    if (S.done.host && S.done.guest) reveal(`揭曉！看看你們的「${S.word}」`, false);
+  } else if (d.a === "vote" && S.phase === "reveal" && S.mode === "duo" && !(who in S.votes)) {
+    S.votes[who] = !!d.yes;
+    if ("host" in S.votes && "guest" in S.votes) {
+      if (S.votes.host && S.votes.guest) { S.p.host.score += 5; S.p.guest.score += 5; S.boom++; note("💞 默契滿分！兩人各 +5"); }
+      else note("😂 默契還要再培養一下");
+    }
+  } else if (d.a === "skip" && S.phase === "draw" && (who === drawer || S.mode === "relay")) {
+    reveal(`跳過！題目是「${S.word}」`, false);
+  } else if (d.a === "back" && S.phase === "reveal") {
+    S.phase = "menu"; S.drawer = asker; strokes = []; S.round++;
+  } else if (d.a === "finish" && S.phase === "menu") {
+    const a = S.p.host, b = S.p.guest;
+    note(a.score === b.score ? `🏆 ${a.score} 比 ${b.score} 平手！2027 一起贏`
+      : `🏆 ${a.score > b.score ? a.name : b.name} 勝出！輸的人請喝飲料 🧋`);
+    a.score = b.score = 0; S.boom++;
+  } else return;
+  sync();
+}
+
+// 不該知道的人，拿不到答案
+function viewFor(role) {
+  const v = { ...S, left: S.end ? Math.max(0, S.end - Date.now()) : 0 };
+  if (S.phase === "draw" && S.mode === "guess" && role !== S.drawer) v.word = "";
+  if (role !== S.drawer) v.choices = [];
+  return v;
+}
+function sync() {
+  send({ t: "state", view: viewFor("guest") });
+  apply(viewFor("host"));
+}
+
+// ---------- 畫面 ----------
+function apply(v) {
+  const justEnded = v.phase === "reveal" && (!view || view.phase !== "reveal");
+  if (!view || view.round !== v.round) { if (me === "guest") strokes = []; current = null; }
+  if (v.phase !== "draw" || (v.mode === "relay" && v.turn !== me)) current = null;
+  view = v; endAt = Date.now() + v.left;
+  if (v.boom > lastBoom) fireworks();
+  lastBoom = v.boom;
+  render();
+  if (justEnded && v.word) album.push(makeCard());
+}
+
+const canDraw = () => view && view.phase === "draw" &&
+  (view.mode === "duo" ? !view.done[me] : view.mode === "relay" ? view.turn === me : view.drawer === me);
+
+function render() {
+  const v = view, m = v.mode, iDraw = v.drawer === me, drawing = v.phase === "draw", end = v.phase === "reveal";
+  const free = v.phase === "menu" || v.phase === "waiting";
+
+  $("players").replaceChildren(...[me, other(me)].map(r => {
+    const p = v.p[r], box = el("div", p ? `${p.av} ${p.name}${r === me ? "（我）" : ""} ` : "⏳ 等待中", "player");
+    if (p) box.append(el("b", p.score));
+    if (drawing && (m === "relay" ? v.turn === r : m !== "duo" && v.drawer === r)) box.classList.add("drawing");
+    return box;
+  }));
+
+  let t = "";
+  if (v.phase === "waiting") t = "等另一半輸入密碼中…";
+  if (v.phase === "menu") t = "選一個玩法（任何一人都能按）";
+  if (v.phase === "setWord") t = iDraw ? "等對方出題…" : "出題時間！";
+  if (v.phase === "choose") t = iDraw ? "選一個題目來畫" : "對方正在選題目…";
+  if (drawing) {
+    if (m === "duo") t = v.done[me] ? "畫好了！等對方…" : `偷偷畫：${v.word}`;
+    else if (m === "relay") t = `題目：${v.word}｜${v.turn === me ? "換你畫 ✏️" : "對方畫"}（剩 ${v.turns} 棒）`;
+    else if (iDraw) t = `請畫：${v.word}` + (v.rule === "none" ? "" : `（${RULES[v.rule]}）`);
+    else t = m === "ask" ? `對方正在畫「${v.word}」` : `猜猜看：${v.hint.join(" ")}`;
+  }
+  if (end) t = v.word ? `答案：${v.word}` : "回合結束";
+  $("status").textContent = t;
+
+  show("timer", drawing);
+  show("menu", v.phase === "menu");
+  show("setWord", v.phase === "setWord" && !iDraw);
+  show("choose", v.phase === "choose" && iDraw);
+  show("boards", drawing || end);
+  show("left", drawing || end);
+  show("tools", canDraw());
+  show("undo", v.rule !== "one");
+  show("clear", v.rule !== "one" && m !== "relay");
+  show("judge", drawing && m === "ask" && !iDraw);
+  show("vote", end && m === "duo" && !(me in v.votes));
+  show("done", drawing && m === "duo" && !v.done[me]);
+  show("skip", drawing && (m === "relay" || (m !== "duo" && iDraw)));
+  show("save", end && !!v.word);
+  $("album").textContent = `📚 今晚畫冊（${album.length}）`;
+  $("album").disabled = !album.length;
+  show("back", end);
+  show("fig2", end && m === "duo");
+  $("cap1").textContent = end && m === "duo" ? "我的" : "";
+  $("cap2").textContent = "對方的";
+
+  $("choose").replaceChildren(...(v.choices || []).map(w => btn(w, () => action("word", { word: w }))));
+
+  const guessing = drawing && m === "guess";
+  $("text").disabled = $("send").disabled = (guessing && iDraw) || (drawing && m === "duo");
+  $("text").placeholder = guessing ? (iDraw ? "畫家不能打字喔" : "在這裡猜答案！") : drawing && m === "duo" ? "默契考驗中，禁止偷講" : "聊天…";
+  $("log").replaceChildren(...v.log.map(l => el("div", l.text, l.sys ? "sys" : "")));
+  $("log").scrollTop = $("log").scrollHeight;
+  redraw();
+}
+
+// ---------- 畫布 ----------
+function paint(canvas, list) {
+  const c = canvas.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, canvas.width, canvas.height);
+  c.lineCap = c.lineJoin = "round";
+  for (const s of list) {
+    c.strokeStyle = s.color; c.lineWidth = s.size; c.beginPath();
+    s.points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    if (s.points.length === 1) c.lineTo(s.points[0][0] + 0.1, s.points[0][1]);
+    c.stroke();
+  }
+}
+function redraw() {
+  if (!view) return;
+  const v = view;
+  let list = strokes;
+  if (v.mode === "duo") list = strokes.filter(s => s.o === me);
+  if (v.mode === "duo" && v.phase === "reveal") paint(cv2, strokes.filter(s => s.o !== me));
+  if (v.phase === "draw" && v.rule === "blind" && v.drawer === me) list = [];
+  paint(cv, list);
+}
+
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return [Math.round((e.clientX - r.left) * cv.width / r.width), Math.round((e.clientY - r.top) * cv.height / r.height)];
+}
+cv.onpointerdown = e => {
+  if (!canDraw() || !e.isPrimary) return;
+  if (view.rule === "one" && strokes.some(s => s.o === me)) return;
+  cv.setPointerCapture(e.pointerId); current = e.pointerId;
+  myDraw({ op: "begin", stroke: { color: erasing ? "#ffffff" : color, size: erasing ? 40 : size, points: [pos(e)] } });
+};
+cv.onpointermove = e => { if (current === e.pointerId && canDraw()) myDraw({ op: "point", p: pos(e) }); };
+cv.onpointerup = cv.onpointercancel = () => current = null;
+
+// ---------- 紀念卡 ----------
+function makeCard() {
+  const out = document.createElement("canvas"); out.width = 1080; out.height = 1350;
+  const c = out.getContext("2d"), two = view.mode === "duo";
+  const bg = c.createLinearGradient(0, 0, 1080, 1350);
+  bg.addColorStop(0, "#0b1030"); bg.addColorStop(.55, "#241451"); bg.addColorStop(1, "#4a1740");
+  c.fillStyle = bg; c.fillRect(0, 0, 1080, 1350);
+  // 背景小煙火
+  [[110, 130], [975, 190], [90, 1240], [990, 1180]].forEach(([x, y], k) => {
+    c.fillStyle = ["#ffd36b", "#ff5d73", "#6be8ff", "#b98cff"][k];
+    for (let i = 0; i < 36; i++) {
+      const a = i / 12 * Math.PI * 2, r = 30 + Math.floor(i / 12) * 24;
+      c.beginPath(); c.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, 5 - Math.floor(i / 12), 0, 7); c.fill();
+    }
+  });
+  const text = (t, y, px, col) => { c.fillStyle = col; c.font = `bold ${px}px sans-serif`; c.textAlign = "center"; c.fillText(t, 540, y, 960); };
+  text("🎆 HELLO 2027 🎆", 90, 62, "#ffd36b");
+  const who = r => view.p[r] ? `${view.p[r].av} ${view.p[r].name}` : "";
+  const art = (src, x, y, w) => { c.fillStyle = "#ffd36b"; c.fillRect(x - 10, y - 10, w + 20, w * .75 + 20); c.drawImage(src, x, y, w, w * .75); };
+  if (two) {
+    text(who(me), 145, 32, "#fff"); art(cv, 200, 170, 680);
+    text(who(other(me)), 725, 32, "#fff"); art(cv2, 200, 750, 680);
+  } else art(cv, 60, 250, 960);
+  text(`「${view.word}」`, two ? 1335 - 25 : 1110, two ? 44 : 76, "#fff");
+  if (!two) {
+    text(MODES[view.mode][0], 180, 36, "#ffe9b8");
+    text(view.mode === "relay" ? `${who("host")} ＆ ${who("guest")} 合畫` : `畫家：${who(view.drawer)}`, 1190, 36, "#ffe9b8");
+    text(new Date().toLocaleDateString("zh-TW"), 1260, 30, "#ffffffaa");
+  }
+  return out.toDataURL("image/jpeg", .92);
+}
+
+// ---------- 特效 ----------
+function floatEmoji(e) {
+  const d = el("div", e, "float"); d.style.left = 10 + Math.random() * 75 + "%";
+  document.body.append(d); setTimeout(() => d.remove(), 1800);
+}
+let sparks = [], animating = false;
+function fireworks() {
+  const f = $("fx"), c = f.getContext("2d");
+  f.width = innerWidth; f.height = innerHeight;
+  for (let k = 0; k < 5; k++) {
+    const x = Math.random() * f.width, y = 60 + Math.random() * f.height * .5, hue = Math.random() * 360;
+    for (let i = 0; i < 50; i++) {
+      const a = Math.random() * 7, s = 1 + Math.random() * 4;
+      sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 60 + Math.random() * 30, hue });
+    }
+  }
+  if (animating) return;
+  animating = true;
+  (function step() {
+    c.clearRect(0, 0, f.width, f.height);
+    sparks = sparks.filter(p => --p.life > 0);
+    for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vy += .05; c.fillStyle = `hsla(${p.hue},100%,65%,${p.life / 60})`; c.fillRect(p.x, p.y, 4, 4); }
+    if (sparks.length) requestAnimationFrame(step); else animating = false;
+  })();
+}
+
+// ---------- 倒數 ----------
+setInterval(() => {
+  if (view && view.phase === "draw") $("bar").style.width = Math.max(0, (endAt - Date.now()) / (view.total * 10)) + "%";
+}, 200);
+let wasBefore = Date.now() < new Date(2027, 0, 1).getTime();
+function countdown() {
+  const ms = new Date(2027, 0, 1) - Date.now();
+  if (ms <= 0) {
+    $("countdown").textContent = "🎉 2027 新年快樂！羊年要到了 🐑";
+    if (wasBefore) { wasBefore = false; fireworks(); }
+    return;
+  }
+  const s = Math.floor(ms / 1000), two = n => String(n).padStart(2, "0");
+  $("countdown").textContent = `距離 2027 還有 ${Math.floor(s / 86400)} 天 ${two(Math.floor(s / 3600) % 24)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+countdown(); setInterval(countdown, 1000);
+
+// ---------- 按鈕 ----------
+function chooser(box, items, selected, onPick) {
+  items.forEach(([value, label, cls]) => {
+    const b = btn(label, () => { [...box.children].forEach(x => x.classList.toggle("on", x === b)); onPick(value); }, cls);
+    if (value === selected) b.classList.add("on");
+    box.append(b);
+  });
+}
+chooser($("avatars"), ["🐑","🐱","🐶","🐰","🐻","🦊"].map(a => [a, a, "ghost av"]), profile.av, a => profile.av = a);
+chooser($("secs"), SECONDS.map(n => [n, n + " 秒", "ghost"]), secs, n => secs = n);
+chooser($("cats"), Object.keys(WORDS).map(k => [k, k, "ghost"]), cat, k => cat = k);
+chooser($("rules"), Object.entries(RULES).map(([k, n]) => [k, n, "ghost"]), rule, k => rule = k);
+for (const [k, [title, desc]] of Object.entries(MODES)) {
+  const b = btn(title, () => action("start", { mode: k, cat, rule, secs }));
+  b.id = "mode-" + k; b.append(el("small", desc)); $("modes").append(b);
+}
+const COLORS = ["#222222","#e63946","#f77f00","#ffbe0b","#2a9d3f","#1d7fd8","#7b2cbf","#ff70a6","#8d5524"];
+chooser($("colors"), COLORS.map(c => [c, "", "color"]), color, c => { color = c; erasing = false; $("eraser").classList.remove("on"); });
+[...$("colors").children].forEach((b, i) => { b.style.backgroundColor = COLORS[i]; b.setAttribute("aria-label", "顏色 " + (i + 1)); });
+document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
+  size = +b.dataset.size; erasing = false; $("eraser").classList.remove("on");
+  document.querySelectorAll("[data-size]").forEach(x => x.classList.toggle("on", x === b));
+});
+$("eraser").onclick = () => { erasing = !erasing; $("eraser").classList.toggle("on", erasing); };
+$("undo").onclick = () => myDraw({ op: "undo" });
+$("clear").onclick = () => myDraw({ op: "clear" });
+["👏","😂","❤️","😱","🎉","🤔"].forEach(e => $("emojis").append(btn(e, () => action("emoji", { e }), "ghost")));
+
+$("send").onclick = () => { action("say", { text: $("text").value }); $("text").value = ""; };
+$("sendWord").onclick = () => { action("word", { word: $("word").value }); $("word").value = ""; };
+$("randomWord").onclick = () => $("word").value = pick(WORDS[view.cat]);
+$("good").onclick = () => action("good");
+$("yes").onclick = () => action("vote", { yes: true });
+$("no").onclick = () => action("vote", { yes: false });
+$("done").onclick = () => action("done");
+$("skip").onclick = () => action("skip");
+$("back").onclick = () => action("back");
+$("finish").onclick = () => action("finish");
+$("save").onclick = () => openViewer(album.length - 1);
+$("album").onclick = () => openViewer(0);
+$("prev").onclick = () => openViewer(page - 1);
+$("next").onclick = () => openViewer(page + 1);
+$("close").onclick = () => show("viewer", false);
+$("download").onclick = () => {
+  const a = document.createElement("a");
+  a.href = album[page]; a.download = `2027-drawing-${page + 1}.jpg`;
+  document.body.append(a); a.click(); a.remove();
+};
+// 手機支援的話，直接叫出系統的分享選單
+function cardFile() {
+  const bytes = Uint8Array.from(atob(album[page].split(",")[1]), ch => ch.charCodeAt(0));
+  return new File([bytes], `2027-drawing-${page + 1}.jpg`, { type: "image/jpeg" });
+}
+$("share").onclick = () => navigator.share({ files: [cardFile()] }).catch(() => {});
+
+function openViewer(i) {
+  if (!album.length) return;
+  page = (i + album.length) % album.length;
+  $("shot").src = album[page];
+  $("page").textContent = `${page + 1} / ${album.length}`;
+  show("share", !!(navigator.canShare && navigator.canShare({ files: [cardFile()] })));
+  show("viewer", true);
+}
+$("enter").onclick = enterRoom;
+const onEnter = (input, button) => $(input).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $(button).click(); };
+onEnter("room", "enter"); onEnter("word", "sendWord"); onEnter("text", "send");
+
+window.addEventListener("pagehide", () => { if (conn) conn.close(); if (peer) peer.destroy(); });
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>
