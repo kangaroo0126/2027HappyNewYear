@@ -182,7 +182,7 @@
       <div id="bankList"></div>
     </div>
 
-    <div id="ranking" class="hide card"><div id="rankList"></div><button id="toMenu" class="wide">回到選單 ➡️</button></div>
+    <div id="ranking" class="hide card"><div id="rankList"></div><button id="again" class="wide">再玩一場 🔁</button><button id="toMenu" class="wide ghost">回到選單 ➡️</button></div>
 
     <div id="setWord" class="hide card">
       <span class="label">輸入題目（只有你看得到）</span>
@@ -208,7 +208,7 @@
       </div>
       <div class="actions"><button id="done" class="hide">✅ 我畫好了</button><button id="save" class="hide ghost">📸 存下這張畫</button><button id="next" class="hide">下一題 ➡️</button></div>
     </div>
-    <div class="actions"><button id="skip" class="hide ghost">跳過這題</button><button id="miniNext" class="hide ghost">跳過小遊戲</button></div>
+    <div class="actions"><button id="skip" class="hide ghost">跳過這題</button><button id="miniNext" class="hide ghost">跳過小遊戲</button><button id="home" class="hide ghost">🏠 回到選單</button></div>
     <div id="log" class="hide"></div>
     <div id="emojis"></div>
     <button id="exit" class="ghost">🚪 離開房間</button>
@@ -412,7 +412,7 @@ function join() {
     c.on("open", () => {
       if (!ok()) return;
       hostSeen = Date.now();
-      c.send({ t: "action", a: "hello", uid, ...profile, coins: load("myCoins", 0), words: myWords(), letters: load("letters", []), recalled: load("recalled", []) });
+      c.send({ t: "action", a: "hello", uid, ...profile, coins: load("myCoins", 0), words: myWords(), letters: load("letters", []), recalled: load("recalled", []), used: load("used", []) });
     });
     c.on("data", d => { if (ok()) { hostSeen = Date.now(); onHostData(d); } });
     c.on("close", () => { if (ok()) retry(); });
@@ -426,6 +426,7 @@ function onHostData(d) {
   if (d.t === "dup") return leave("這個瀏覽器已經在房間裡了，請回到原本的分頁");
   if (d.t === "state") apply(d.view);
   else if (d.t === "fx") floatEmoji(d.e);
+  else if (d.t === "toast") toast(d.msg);
   else if (d.t === "strokes" && view && d.r === view.r) { strokes = d.strokes; redraw(); }
   else if (d.t === "draw" && view && d.r === view.r) { drawOp(d, d.o); redraw(); }
 }
@@ -438,7 +439,7 @@ function becomeHost() {
   const coins = load("myCoins", 0);          // 房主重連時保留自己的金幣
   S = { phase: "menu", r: rid(), cap, players: [{ uid, name: profile.name || "玩家1", av: profile.av, coins }], gone: {}, pool: { [uid]: myWords() }, mini: null, surprises: [],
         mode: "guess", secs: 60, rounds: 5, round: 1, played: [], drawer: "", word: "", choices: [],
-        guessed: [], used: [], turn: "", turns: 0, hint: [], hinted: false, end: 0, total: 0, remain: 0, paused: false, job: "",
+        guessed: [], used: load("used", []), turn: "", turns: 0, hint: [], hinted: false, end: 0, total: 0, remain: 0, paused: false, job: "",
         log: [], recalled: load("recalled", []), letters: alive(mergeLetters([], load("letters", [])), load("recalled", [])), boom: 0 };
   strokes = [];
   sync();
@@ -460,6 +461,7 @@ function accept(c, mine) {
         note(`${playerOf(id).name} 進來了！`);
       }
       S.pool[id] = cleanList(d.words);
+      S.used = [...new Set([...S.used, ...(Array.isArray(d.used) ? d.used.map(String) : [])])];
       S.recalled = [...new Set([...S.recalled, ...(Array.isArray(d.recalled) ? d.recalled.map(String) : [])])].slice(-300);
       S.letters = alive(mergeLetters(S.letters, d.letters), S.recalled);
       sync(); sendTo(c, { t: "strokes", r: S.r, strokes });
@@ -528,9 +530,9 @@ function nextTurn() {
   // 接力合畫：從內建清單和自己加的題目隨機抽，盡量不重複
   if (S.mode === "relay") {
     const all = [...new Set([...RELAY_WORDS, ...Object.values(S.pool).flat()])];
-    let left = all.filter(w => !S.used.includes(w));
-    if (!left.length) { S.used = []; left = all; }
-    const w = pick(left); S.used.push(w);
+    let left = all.filter(w => !S.used.includes(norm(w)));
+    if (!left.length) { left = all; note("📚 題目全部出過了，只好重新抽。可以到「我的題庫」加新題目"); }
+    const w = pick(left);
     return startDraw(w);
   }
   S.phase = "choose";
@@ -539,6 +541,7 @@ function nextTurn() {
 
 function startDraw(word) {
   S.round++;                              // 一題就是一回合
+  S.used.push(norm(word));
   S.word = word; S.phase = "draw"; S.choices = [];
   S.hint = [...word].map(() => "＿"); S.hinted = [...word].length < 2;
   if (S.mode === "relay") { S.turn = S.drawer; S.turns = S.players.length * 2; setTimer(10, "timeup"); }
@@ -631,7 +634,7 @@ function act(who, d) {
     if (MODES[d.mode]) S.mode = d.mode;
     if (SECONDS.includes(d.secs)) S.secs = d.secs;
     if (ROUNDS.includes(d.rounds)) S.rounds = d.rounds;
-  } else if (d.a === "start" && S.phase === "menu" && (S.mode === "free" || S.players.length >= 2)) {
+  } else if (d.a === "start" && (S.phase === "menu" || S.phase === "end") && (S.mode === "free" || S.players.length >= 2)) {
     S.log = [];
     if (S.mode === "free") { clearRound(); S.phase = "free"; }
     else {                                              // 金幣不歸零，跨場累積
@@ -643,6 +646,10 @@ function act(who, d) {
   } else if (d.a === "word" && S.phase === "choose" && !S.paused && who === S.drawer) {
     const w = String(d.word).trim().slice(0, 12);
     if (!w) return;
+    if (S.used.includes(norm(w))) {                       // 出過的題目不能再出
+      const msg = `「${w}」出過了，換一題吧`;
+      return who === uid ? toast(msg) : sendTo(clients.get(who).conn, { t: "toast", msg });
+    }
     startDraw(w);
   } else if (d.a === "guess" && S.phase === "draw" && S.mode === "guess" && who !== S.drawer && !S.guessed.includes(who)) {
     const text = String(d.text).trim().slice(0, 12);
@@ -673,7 +680,7 @@ function act(who, d) {
     note(`${p.name} ${S.paused ? "暫停了遊戲" : "繼續遊戲"}`);
   } else if (d.a === "stop" && playing) endGame();
   else if (d.a === "stop" && S.phase === "free") toMenu();
-  else if (d.a === "menu" && S.phase === "end") toMenu();
+  else if (d.a === "menu" && ["reveal", "miniResult", "end"].includes(S.phase)) toMenu();
   else if (d.a === "cap" && S.phase === "menu" && CAPS.includes(d.n) && d.n >= S.players.length) S.cap = d.n;
   else if (d.a === "leave" && who !== uid) return removePlayer(who);
   else if (d.a === "emoji") { const e = String(d.e).slice(0, 4); floatEmoji(e); return broadcast({ t: "fx", e }); }
@@ -722,7 +729,7 @@ function action(a, extra) {
 
 // 不該知道的人，拿不到答案
 function viewFor(id) {
-  const { gone, pool, ...v } = S;
+  const { gone, pool, used, ...v } = S;          // used 含本題答案，不傳給大家
   v.left = S.paused ? S.remain : S.end ? Math.max(0, S.end - Date.now()) : 0;
   if (S.phase === "draw" && S.mode === "guess" && id !== S.drawer && !S.guessed.includes(id)) v.word = "";
   if (S.phase === "mini") v.mini = { ...S.mini, answers: Object.fromEntries(Object.keys(S.mini.answers).map(k => [k, k === id ? S.mini.answers[k] : ""])) };
@@ -746,10 +753,11 @@ function apply(v) {
   if (!mayDraw(v, uid)) current = null;
   const justEnded = v.phase === "reveal" && view && view.phase !== "reveal";
   if (view?.phase !== v.phase && (v.phase === "reveal" || v.phase === "miniResult")) {
-    $("next").disabled = $("miniNext").disabled = true;
-    setTimeout(() => $("next").disabled = $("miniNext").disabled = false, 1000);
+    $("next").disabled = $("miniNext").disabled = $("home").disabled = true;
+    setTimeout(() => $("next").disabled = $("miniNext").disabled = $("home").disabled = false, 1000);
   } else if (v.phase === "mini") $("miniNext").disabled = false;
   view = v; endAt = Date.now() + v.left; cap = v.cap;
+  if (v.phase === "reveal" && v.word) save("used", [...new Set([...load("used", []), norm(v.word)])]);
   const party = lastBoom !== null && v.boom > lastBoom;
   lastBoom = v.boom;
   render();
@@ -823,6 +831,8 @@ function render() {
     v.rounds % n === 0 ? `目前 ${n} 人，每人出題 ${each} 次` : `目前 ${n} 人，每人出題 ${each}～${each + 1} 次（要公平請選 ${n} 的倍數）`;
   $("next").textContent = last ? "看排行榜 🏆" : "下一題 ➡️";
   show("menu", phase === "menu");
+  show("home", (end || result) && !v.paused);
+  $("again").disabled = v.players.length < 2;
   show("setWord", phase === "choose" && iDraw && !v.paused);
   show("board", free || drawing || end || (inMini && mini.kind === "draw"));
   show("miniCard", inMini || result);
@@ -1183,6 +1193,8 @@ $("exit").onclick = () => {
 };
 $("next").onclick = () => action("next");
 $("toMenu").onclick = () => action("menu");
+$("again").onclick = () => action("start");
+$("home").onclick = () => confirm("要結束這場、大家一起回到選單嗎？") && action("menu");
 $("skip").onclick = () => confirm("確定要跳過這題嗎？") && action("skip");
 $("sendWord").onclick = () => { action("word", { word: $("word").value }); $("word").value = ""; };
 $("sendGuess").onclick = () => { action("guess", { text: $("guess").value }); $("guess").value = ""; };
