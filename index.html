@@ -2,75 +2,102 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>你畫我猜・2027 跨年版</title>
 <style>
-  * { box-sizing: border-box; }
-  :root { --gold: #3f7d58; --red: #e07a3f; --card: #ffffffc4; }
-  body { margin: 0; min-height: 100vh; padding: 10px; color: #3b3a2e; text-align: center;
-         font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
-  .wrap { max-width: 640px; margin: 0 auto; }
-  .hide { display: none !important; }
-  h1 { margin: 6px 0; font-size: 28px; color: var(--gold); text-shadow: 2px 2px 0 #fff; }
-  #countdown { font-size: 14px; color: #6d6a52; margin-bottom: 8px; }
-  input, button { font: inherit; font-size: 16px; border-radius: 999px; border: 0; padding: 10px 14px; max-width: 100%; }
-  input { background: #fff; color: #3b3a2e; border: 2px solid #bcd3a8; }
-  button { background: #cfe3b4; color: #2f4a2c; box-shadow: 0 3px 0 #99b77c; font-weight: bold; cursor: pointer; margin: 3px; }
-  button.ghost { background: #fff; color: #3d5a40; border: 2px solid #bcd3a8; box-shadow: none; }
-  button.on, button.ghost.on { background: var(--red); color: #fff; }
-  button:disabled, input:disabled { opacity: .45; cursor: default; }
-  .card { background: var(--card); border-radius: 26px; padding: 14px; margin: 8px 0; border: 2px dashed #cfe3b4; }
-  #lobby { max-width: 420px; margin: 0 auto; }
-  #lobby input { width: 100%; margin: 5px 0; text-align: center; }
-  .av { font-size: 24px; padding: 5px 9px; }
-  #players { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-  .player { flex: 1 1 28%; background: var(--card); border-radius: 14px; padding: 6px; }
-  .player.drawing { outline: 2px solid var(--gold); }
-  .player b { font-size: 20px; color: var(--gold); }
-  #status { font-size: 20px; font-weight: bold; margin: 8px 0; }
-  #timer { height: 10px; background: #fff; border-radius: 9px; overflow: hidden; }
-  #bar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }
-  canvas.board { width: 100%; background: #fff; border: 3px solid #bcd3a8; border-radius: 20px; touch-action: none; display: block; }
-  .color { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #bcd3a8; }
-  .color.on { outline: 3px solid var(--gold); background-clip: content-box; }
-  #log { height: 110px; margin-top: 8px; overflow-y: auto; text-align: left; font-size: 15px; background: #ffffffa8; border-radius: 18px; padding: 8px; }
-  #log div { margin-bottom: 4px; overflow-wrap: anywhere; }
-  #log .sys { color: var(--gold); }
-  .row { display: flex; margin-top: 6px; } .row input { flex: 1; min-width: 0; }
-  textarea { width: 100%; font: inherit; border-radius: 18px; border: 2px solid #bcd3a8; padding: 10px; margin: 6px 0; }
-  #mail { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #e9f0dff7; padding: 12px; }
-  .mailbox { max-width: 460px; margin: 0 auto; }
-  .paper { display: block; width: 100%; margin: 10px 0; padding: 0 16px; border: 0; border-radius: 6px; color: #4a2c1a; text-align: left;
-           font: 17px/32px "PingFang TC", "Microsoft JhengHei", serif; white-space: pre-wrap; overflow-wrap: anywhere;
-           background: #fff8e7 repeating-linear-gradient(transparent 0 31px, #e5cfa6 31px 32px); background-attachment: local; box-shadow: 0 4px 14px #3b4a3344; }
-  .sign { text-align: right; font-size: 13px; color: #a0795a; }
-  #secret { position: fixed; right: 14px; bottom: 14px; z-index: 2; width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 28px; }
-  #mailCount { position: absolute; top: -4px; right: -4px; min-width: 22px; padding: 0 5px; border-radius: 11px; background: #d9534f; color: #fff; font: bold 13px/22px sans-serif; }
-  #game { padding-bottom: 80px; }
-  #toast { position: fixed; z-index: 6; top: 10px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #fff; color: #222; border-radius: 20px; padding: 8px 16px; box-shadow: 0 4px 20px #3b4a3366; }
-  #surprise { position: fixed; inset: 0; z-index: 4; background: #3d5a4088; display: flex; align-items: center; justify-content: center; }
-  .gift { width: min(320px, 90%); background: linear-gradient(160deg, #fffaf0, #dcebc8); border: 4px solid #9fbf86; border-radius: 22px; padding: 20px; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
-  #sIcon { font-size: 68px; }
-  @keyframes pop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
-  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .float { position: fixed; bottom: 60px; font-size: 48px; pointer-events: none; animation: up 1.8s ease-out forwards; }
-  @keyframes up { to { transform: translateY(-60vh); opacity: 0; } }
-  #viewer { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 12px; background: #f4f1e4f7; }
-  #shot { max-width: 100%; max-height: 66vh; border-radius: 12px; }
-  .wrap, #lobby { position: relative; }
-  html { min-height: 100%; --head: #2f4a3a; --halo: #ffffffcc;
-         background: linear-gradient(#bfe3f5, #ffe9c7 60%, #ffd3a8) fixed; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root { --green: #3f7d58; --orange: #e07a3f; --ink: #33352b; --line: #d5e3c4; }
+  html { min-height: 100%; --head: #2f4a3a; --halo: #ffffffcc; background: linear-gradient(#bfe3f5, #ffe9c7 60%, #ffd3a8) fixed; }
   html[data-theme="sunset"] { --head: #fff6e6; --halo: #2a1f4488; background: linear-gradient(#4b4a7d, #d9707a 55%, #ffb36b) fixed; }
-  h1, #countdown, #status, h3, figcaption { color: var(--head); text-shadow: 0 1px 6px var(--halo); }
-  #sun { position: fixed; z-index: -2; width: 90px; height: 90px; border-radius: 50%; right: 8%; bottom: 17vh;
-         background: #ffd45c; box-shadow: 0 0 60px 25px #ffe08a99; }
+  body { margin: 0; color: var(--ink); text-align: center; font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.5;
+         padding: max(8px, env(safe-area-inset-top)) 12px calc(90px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 520px; margin: 0 auto; position: relative; }
+  .hide { display: none !important; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { margin: 0; font-size: 22px; text-align: left; }
+  h1, #countdown, #status, #roundInfo { color: var(--head); text-shadow: 0 1px 6px var(--halo); }
+  #countdown { font-size: 13px; text-align: left; margin-bottom: 8px; }
+  #themes { display: flex; gap: 4px; flex: none; }
+  #themes button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+  input, button, textarea { font: inherit; font-size: 16px; }
+  button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 14px; font-weight: bold; cursor: pointer; background: var(--green); color: #fff; box-shadow: 0 3px 0 #2c5a3f; }
+  button:active { transform: translateY(2px); box-shadow: none; }
+  button.ghost { background: #fff; color: #3d5a40; border: 2px solid var(--line); box-shadow: none; }
+  button.on, button.ghost.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  input, textarea { width: 100%; border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; background: #fff; color: var(--ink); }
+  input { min-height: 46px; }
+  .card { background: #fffdf6ee; border-radius: 22px; padding: 14px; margin: 10px 0; box-shadow: 0 6px 20px #2f3a2c22; }
+  .label { display: block; text-align: left; font-size: 14px; font-weight: bold; color: var(--green); margin: 12px 0 6px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button { padding: 6px 2px; margin: 0; white-space: nowrap; }
+  #avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #avatars button { font-size: 22px; padding: 0; }
+  .wide { width: 100%; margin-top: 14px; font-size: 18px; min-height: 52px; }
+  .link { background: none; box-shadow: none; color: #777; border: 0; font-weight: normal; font-size: 14px; text-decoration: underline; }
+  .top { display: flex; gap: 8px; align-items: center; }
+  #players { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .player { flex: 1 1 30%; background: #fffdf6e6; border: 2px solid transparent; border-radius: 12px; padding: 5px 4px; font-size: 14px; }
+  .player.drawing { border-color: var(--orange); background: #fff; }
+  #exit { flex: none; min-width: 44px; padding: 0; }
+  #bar2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+  #bar2 span { flex: 1; text-align: left; font-size: 14px; }
+  #bar2 button { min-height: 36px; padding: 2px 10px; font-size: 14px; }
+  #status { font-size: 20px; font-weight: bold; margin: 8px 0 6px; }
+  #timer { height: 10px; background: #fff; border-radius: 9px; overflow: hidden; margin-bottom: 6px; }
+  #bar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--orange), var(--green)); }
+  canvas.board { display: block; width: 100%; background: #fff; border-radius: 18px; touch-action: none; box-shadow: 0 4px 14px #2f3a2c33; }
+  #tools { background: #fffdf6ee; border-radius: 18px; padding: 8px; margin-top: 8px; }
+  #colors { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; justify-items: center; margin-bottom: 8px; }
+  .color { width: 100%; max-width: 36px; aspect-ratio: 1; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+  .color.on { box-shadow: 0 0 0 3px var(--orange); }
+  .toolrow { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+  .toolrow button { padding: 0 2px; font-size: 14px; white-space: nowrap; }
+  .row { display: flex; gap: 6px; margin-top: 8px; } .row input { flex: 1; min-width: 0; } .row button { flex: none; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  #log { max-height: 110px; overflow-y: auto; margin-top: 8px; padding: 8px 12px; text-align: left; font-size: 14px; background: #fffdf6cc; border-radius: 14px; }
+  #log .sys { color: var(--green); font-weight: bold; }
+  #emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  #emojis button { font-size: 20px; padding: 0; }
+  #miniQ { font-size: 19px; font-weight: bold; margin: 4px 0; }
+  #artRef { width: 70%; border-radius: 12px; border: 2px solid var(--line); }
+  #gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  #gallery figure { margin: 0; } #gallery canvas { width: 100%; border: 2px solid var(--line); border-radius: 10px; }
+  blockquote { margin: 0; padding: 14px 8px; background: #fff; border-radius: 12px; font-size: 18px; overflow-wrap: anywhere; }
+  #bankList p { text-align: left; font-size: 14px; overflow-wrap: anywhere; }
+  #mail, #viewer { position: fixed; inset: 0; overflow: auto; padding: 12px; }
+  #mail { z-index: 3; background: #e9f0dffa; }
+  #viewer { z-index: 5; background: #f4f1e4fa; }
+  #shot { max-width: 100%; max-height: 62vh; border-radius: 12px; }
+  .mailbox { max-width: 460px; margin: 0 auto; }
+  .mailbox button { margin: 3px; }
+  .paper { display: block; width: 100%; margin: 10px 0; padding: 0 16px; border: 0; border-radius: 8px; color: #4a2c1a; text-align: left;
+           font: 17px/32px "PingFang TC", "Microsoft JhengHei", serif; white-space: pre-wrap; overflow-wrap: anywhere;
+           background: #fff8e7 repeating-linear-gradient(transparent 0 31px, #e5cfa6 31px 32px); background-attachment: local; box-shadow: 0 4px 14px #3b4a3333; }
+  .sign { text-align: right; font-size: 13px; color: #a0795a; }
+  #secret { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 2; width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 26px; }
+  #mailCount { position: absolute; top: -4px; right: -4px; min-width: 22px; padding: 0 5px; border-radius: 11px; background: #d9534f; color: #fff; font: bold 13px/22px sans-serif; }
+  #toast { position: fixed; z-index: 8; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; background: #fff; border-radius: 20px; padding: 8px 16px; box-shadow: 0 4px 20px #3b4a3366; }
+  #surprise { position: fixed; inset: 0; z-index: 4; overflow: auto; background: #2f3a2c88; display: flex; padding: 20px; }
+  .gift { width: min(340px, 100%); margin: auto; background: linear-gradient(160deg, #fffaf0, #dcebc8); border-radius: 24px; padding: 16px; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  .gift h2 { margin: 4px 0; } .gicon { font-size: 60px; line-height: 1.2; }
+  @keyframes pop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; }
+  .float, .walker, .dancer { position: fixed; z-index: 6; pointer-events: none; }
+  .float { bottom: 60px; font-size: 44px; animation: up 1.8s ease-out forwards; }
+  @keyframes up { to { transform: translateY(-60vh); opacity: 0; } }
+  .walker { left: -70px; animation: walk linear both; }
+  @keyframes walk { to { transform: translateX(calc(100vw + 140px)); } }
+  .walker span, .dancer span { display: inline-block; animation: hop .45s ease-in-out infinite alternate; }
+  .walker span { transform: scaleX(-1); animation-name: hopFlip; }
+  .dancer { font-size: 64px; }
+  @keyframes hopFlip { from { transform: scaleX(-1); } to { transform: scaleX(-1) translateY(-14px); } }
+  @keyframes hop { from { transform: rotate(-18deg); } to { transform: rotate(18deg) translateY(-24px); } }
+  #sun { position: fixed; z-index: -2; width: 90px; height: 90px; border-radius: 50%; right: 8%; bottom: 17vh; background: #ffd45c; box-shadow: 0 0 60px 25px #ffe08a99; }
   html[data-theme="sunset"] #sun { background: #ff8a3d; box-shadow: 0 0 70px 30px #ff9e5e88; left: 8%; right: auto; bottom: 15vh; }
   #land { position: fixed; z-index: -1; left: 0; bottom: 0; width: 100%; height: 26vh; pointer-events: none; }
   .m1 { fill: #a9cdb4; } .m2 { fill: #7fb08a; } .m3 { fill: #558a68; }
-  html[data-theme="sunset"] .m1 { fill: #8a5c72; }
-  html[data-theme="sunset"] .m2 { fill: #5d4460; }
-  html[data-theme="sunset"] .m3 { fill: #34324a; }
-  #status, #roundInfo { color: var(--head); }
+  html[data-theme="sunset"] .m1 { fill: #8a5c72; } html[data-theme="sunset"] .m2 { fill: #5d4460; } html[data-theme="sunset"] .m3 { fill: #34324a; }
 </style>
 </head>
 <body>
@@ -82,67 +109,70 @@
 </svg>
 <canvas id="fx"></canvas>
 <div class="wrap">
-  <h1>你畫我猜・2027</h1>
+  <header><h1>你畫我猜・2027</h1><div id="themes"></div></header>
   <div id="countdown"></div>
-  <div id="themes"></div>
 
   <div id="lobby" class="card">
-    <p>2～5 人・大家輸入同一組密碼</p>
-    <input id="name" maxlength="8" placeholder="你的暱稱">
-    <div id="avatars"></div>
-    <input id="room" inputmode="numeric" type="password" placeholder="房間密碼">
-    <p>房間人數（第一位進房的人決定）<br><span id="lobbyCaps"></span></p>
-    <button id="enter">進入房間 🚀</button>
+    <span class="label">暱稱</span><input id="name" maxlength="8" placeholder="你的暱稱">
+    <span class="label">頭像</span><div id="avatars"></div>
+    <span class="label">房間密碼</span><input id="room" inputmode="numeric" type="password" placeholder="輸入密碼">
+    <span class="label">房間人數（第一位進房的人決定）</span><div id="lobbyCaps" class="seg"></div>
+    <button id="enter" class="wide">進入房間 🚀</button>
+    <button id="wipe" class="link">🧹 清除這支手機的遊戲資料</button>
   </div>
 
   <div id="game" class="hide">
     <button id="secret" aria-label="秘密信件">✉️<span id="mailCount" class="hide"></span></button>
-    <button id="exit" class="ghost">🚪 離開房間</button>
-    <div id="players"></div>
-    <div id="bar2" class="hide"><span id="roundInfo"></span> <button id="pause" class="ghost">⏸️ 暫停</button> <button id="stop" class="ghost">⏹️ 結束遊戲</button></div>
+    <div class="top"><div id="players"></div><button id="exit" class="ghost" aria-label="離開房間">🚪</button></div>
+    <div id="bar2" class="hide"><span id="roundInfo"></span><button id="pause" class="ghost">⏸️ 暫停</button><button id="stop" class="ghost">⏹️ 結束</button></div>
     <div id="status"></div>
     <div id="timer" class="hide"><div id="bar"></div></div>
 
     <div id="menu" class="hide card">
-      <div id="modes"></div>
-      <p id="modeDesc"></p>
-      <p>回合數（每人各出題一次算一回合）<br><span id="roundsBox"></span></p>
-      <p id="secRow">限時 <span id="secs"></span></p>
-      <p>人數上限 <span id="caps"></span></p>
-      <button id="start">▶️ 開始遊戲</button><br>
-      <button id="banksBtn" class="ghost">✏️ 接力加題</button>
-      <button id="album" class="ghost">📚 我的畫冊</button>
+      <span class="label">玩法</span><div id="modes" class="seg"></div>
+      <div id="modeDesc"></div>
+      <span class="label">回合數（每人各出題一次算一回合）</span><div id="roundsBox" class="seg"></div>
+      <div id="secRow"><span class="label">猜題限時</span><div id="secs" class="seg"></div></div>
+      <span class="label">人數上限</span><div id="caps" class="seg"></div>
+      <button id="start" class="wide">▶️ 開始遊戲</button>
+      <div class="actions"><button id="banksBtn" class="ghost">✏️ 我的題庫</button><button id="album" class="ghost">📚 我的畫冊</button></div>
     </div>
 
     <div id="banks" class="hide card">
-      <p>幫「接力合畫」加題目（房間裡的人共用）</p>
-      <input id="bankName" maxlength="10" placeholder="題庫名稱，例如：我們的回憶">
+      <p>🔒 只有你看得到。接力合畫抽題時會用到。</p>
+      <input id="bankName" maxlength="10" placeholder="題庫名稱">
       <textarea id="bankWords" rows="3" placeholder="題目用逗號或換行分開"></textarea>
       <button id="addBank">➕ 加入題庫</button>
       <div id="bankList"></div>
     </div>
 
-    <div id="ranking" class="hide card"><div id="rankList"></div><button id="toMenu">回到選單 ➡️</button></div>
+    <div id="ranking" class="hide card"><div id="rankList"></div><button id="toMenu" class="wide">回到選單 ➡️</button></div>
 
     <div id="setWord" class="hide card">
-      <input id="word" maxlength="12" placeholder="輸入題目">
-      <button id="sendWord">出題</button>
-      </div>
-    
+      <span class="label">輸入題目（只有你看得到）</span>
+      <div class="row"><input id="word" maxlength="12" placeholder="例如：熱氣球"><button id="sendWord">出題</button></div>
+    </div>
+
+    <div id="miniCard" class="hide card">
+      <div id="miniQ"></div>
+      <img id="artRef" class="hide" alt="剛才的畫">
+      <div id="answerRow" class="hide row"><input id="answer" maxlength="30" placeholder="寫下你的答案"><button id="sendAnswer">送出</button></div>
+      <div id="gallery" class="hide"></div>
+    </div>
+
     <div id="board" class="hide">
       <canvas id="cv" class="board" width="800" height="600"></canvas>
+      <div id="guessRow" class="hide row"><input id="guess" maxlength="12" placeholder="在這裡猜答案！"><button id="sendGuess">猜！</button></div>
       <div id="tools" class="hide">
         <div id="colors"></div>
-        <button class="ghost" data-size="4">細</button><button class="ghost on" data-size="10">中</button><button class="ghost" data-size="26">粗</button>
-        <button id="eraser" class="ghost">橡皮擦</button>
-        <button id="undo" class="ghost">上一步</button>
-        <button id="clear" class="ghost">清除</button>
+        <div class="toolrow">
+          <button class="ghost" data-size="4">細</button><button class="ghost on" data-size="10">中</button><button class="ghost" data-size="26">粗</button>
+          <button id="eraser" class="ghost">橡皮擦</button><button id="undo" class="ghost">復原</button><button id="clear" class="ghost">清除</button>
+        </div>
       </div>
-      <div id="guessRow" class="hide row"><input id="guess" maxlength="12" placeholder="在這裡猜答案！"><button id="sendGuess">猜！</button></div>
-      <button id="save" class="hide ghost">📸 存下這張畫</button>
-      <button id="next" class="hide">下一題 ➡️</button>
+      <div class="actions"><button id="done" class="hide">✅ 我畫好了</button><button id="save" class="hide ghost">📸 存下這張畫</button><button id="next" class="hide">下一題 ➡️</button></div>
     </div>
-    <button id="skip" class="hide ghost">跳過這題</button>
+    <div class="actions"><button id="skip" class="hide ghost">跳過這題</button><button id="miniNext" class="hide ghost">跳過小遊戲</button></div>
     <div id="log" class="hide"></div>
     <div id="emojis"></div>
   </div>
@@ -158,7 +188,7 @@
   </div>
 </div>
 
-<div id="surprise" class="hide"><div class="gift"><div id="sIcon"></div><h2 id="sTitle"></h2><p id="sText"></p><button id="sClose">收下 🎁</button></div></div>
+<div id="surprise" class="hide"><div class="gift"><div id="gifts"></div><button id="sClose">收下 🎁</button></div></div>
 <div id="toast" class="hide"></div>
 
 <div id="viewer" class="hide">
@@ -187,6 +217,27 @@ const MODES = {
 const RELAY_WORDS = ["太陽","彩虹","大樹","瀑布","雪山","露營","熱氣球","燈塔","帆船","火車","城堡","摩天輪","生日蛋糕","聖誕樹","雪人",
   "長頸鹿","大象","袋鼠","企鵝","章魚","鯨魚","蝴蝶","恐龍","貓咪","小狗","珍珠奶茶","火鍋","漢堡","壽司","西瓜",
   "腳踏車","飛機","火箭","潛水艇","雨傘","吉他","煙火","日出","海邊","101大樓"];
+const SURPRISE_CHANCE = 0.5;             // 猜對後出現驚喜的機率
+const MINI_CHANCE = 0.35;                // 回合結束出現小遊戲的機率
+const PARADES = [["🦘","袋鼠"],["🐶","狗狗"],["🐱","貓貓"],["🦈","鯊鯊"],["🐹","倉鼠"],["🐭","老鼠"],["🐰","兔兔"],["🐼","貓熊"]];
+const ONE_LINE = ["房子","星星","小魚","蝸牛","雲朵","腳踏車","大象","愛吃的東西"];
+// 小遊戲：draw = 大家一起畫，text = 大家打字回答；art 代表要看剛剛那張畫
+const MINIS = [
+  { icon: "🖌️", title: "靈魂畫手", kind: "draw", sec: 30, q: "30 秒內畫出對方" },
+  { icon: "🐱", title: "靈魂動物", kind: "draw", sec: 40, q: "畫出你心目中對方的動物形象" },
+  { icon: "✍️", title: "一筆到底", kind: "draw", sec: 30, q: "不可以抬筆，畫出「{x}」", one: true },
+  { icon: "🙈", title: "閉眼大師", kind: "draw", sec: 25, q: "看不到自己的筆畫，畫一隻貓", blind: true },
+  { icon: "⚡", title: "十秒速畫", kind: "draw", sec: 10, q: "10 秒內畫出你現在最想吃的東西" },
+  { icon: "🔮", title: "2027 願望畫", kind: "draw", sec: 40, q: "畫出你 2027 最想做的一件事" },
+  { icon: "🏝️", title: "夢想旅行", kind: "draw", sec: 40, q: "畫出想和大家一起去的地方" },
+  { icon: "🎨", title: "靈魂配色", kind: "text", sec: 40, q: "幫對方選一個代表色，並說原因" },
+  { icon: "🖼️", title: "畫作命名", kind: "text", sec: 40, q: "替剛才的作品取一個超荒謬的名字", art: true },
+  { icon: "🧩", title: "畫作解密", kind: "text", sec: 40, q: "猜猜看畫的人畫這幅畫時在想什麼", art: true },
+  { icon: "🎬", title: "三字影評", kind: "text", sec: 30, q: "用三個字評論剛才的作品", art: true },
+  { icon: "🌦️", title: "心情天氣", kind: "text", sec: 30, q: "用一種天氣形容你現在的心情" },
+  { icon: "🤝", title: "默契數字", kind: "text", sec: 20, q: "不討論，寫一個 1～10 的數字，看誰一樣" },
+  { icon: "📺", title: "新聞標題", kind: "text", sec: 45, q: "幫今晚寫一則超浮誇的新聞標題" }
+];
 // 答對時隨機出現的驚喜
 const FORTUNES = {
   "大吉": ["你的 2027 已開啟「順風模式」，衝就對了！", "宇宙已幫你把路燈全開，今年想做什麼都綠燈通行！", "恭喜解鎖「心想事成」體驗卡，有效期限整整 365 天！", "恭喜解鎖「甜度爆表」年度套票，有效期限一輩子（還附贈免費續約）！"],
@@ -225,11 +276,6 @@ function cleanBanks(raw) {
   }
   return out;
 }
-function mergeBanks(a, b) {
-  const out = cleanBanks(a);
-  for (const [n, w] of Object.entries(cleanBanks(b))) out[n] = [...new Set([...(out[n] || []), ...w])];
-  return cleanBanks(out);
-}
 function mergeLetters(a, b) {
   const all = new Map();
   for (const l of [...a, ...(Array.isArray(b) ? b : [])]) {
@@ -243,6 +289,9 @@ const alive = (list, gone) => list.filter(l => !gone.includes(l.id));
 
 const uid = load("uid", null) || rid(); save("uid", uid);
 let profile = load("profile", { name: "", av: "🐑" }), cap = load("cap", 2);
+let banks = cleanBanks(load("banks", {})), lastArt = "";
+const myWords = () => [...new Set(Object.values(banks).flat())];
+const cleanList = list => (Array.isArray(list) ? list : []).slice(0, 500).map(x => String(x).trim().slice(0, 12)).filter(Boolean);
 let active = false, isHost = false, peer = null, conn = null, room = "", epoch = 0;
 const clients = new Map();               // 房主用：uid -> { conn, seen }
 let S = null, view = null, strokes = [], current = null;
@@ -280,7 +329,7 @@ function retry() {
   const mine = epoch;
   view = null; strokes = [];
   $("status").textContent = "重新連線中…（最久約一分鐘）";
-  ["menu", "setWord", "board", "banks", "bar2", "ranking", "timer", "skip", "log"].forEach(id => show(id, false));
+  ["menu", "setWord", "board", "banks", "bar2", "ranking", "timer", "skip", "log", "miniCard", "miniNext"].forEach(id => show(id, false));
   setTimeout(() => { if (active && epoch === mine) attempt(); }, 1500 + Math.random() * 2000);
 }
 
@@ -311,7 +360,7 @@ function join() {
     c.on("open", () => {
       if (!ok()) return;
       hostSeen = Date.now();
-      c.send({ t: "action", a: "hello", uid, ...profile, score: load("myScore", 0), banks: load("banks", {}), letters: load("letters", []), recalled: load("recalled", []) });
+      c.send({ t: "action", a: "hello", uid, ...profile, coins: load("myCoins", 0), words: myWords(), letters: load("letters", []), recalled: load("recalled", []) });
     });
     c.on("data", d => { if (ok()) { hostSeen = Date.now(); onHostData(d); } });
     c.on("close", () => { if (ok()) retry(); });
@@ -333,10 +382,10 @@ const broadcast = (d, except) => clients.forEach((v, id) => { if (id !== except)
 
 function becomeHost() {
   isHost = true;
-  S = { phase: "menu", r: rid(), cap, players: [{ uid, name: profile.name || "玩家1", av: profile.av, score: 0 }], gone: {},
+  S = { phase: "menu", r: rid(), cap, players: [{ uid, name: profile.name || "玩家1", av: profile.av, coins: 0 }], gone: {}, pool: { [uid]: myWords() }, streak: 0, mini: null, surprises: [],
         mode: "guess", secs: 60, rounds: 5, round: 1, played: [], drawer: "", word: "", choices: [],
         guessed: [], used: [], turn: "", turns: 0, hint: [], hinted: false, end: 0, total: 0, remain: 0, paused: false, job: "",
-        log: [], custom: cleanBanks(load("banks", {})), recalled: load("recalled", []), letters: alive(mergeLetters([], load("letters", [])), load("recalled", [])), boom: 0, surprise: null };
+        log: [], recalled: load("recalled", []), letters: alive(mergeLetters([], load("letters", [])), load("recalled", [])), boom: 0 };
   strokes = [];
   sync();
 }
@@ -352,10 +401,10 @@ function accept(c, mine) {
       clients.set(id, { conn: c, seen: Date.now() });
       if (old) { sendTo(old.conn, { t: "replaced" }); setTimeout(() => old.conn.close(), 500); }
       if (!playerOf(id)) {
-        S.players.push({ uid: id, name: String(d.name || `玩家${S.players.length + 1}`).slice(0, 8), av: String(d.av).slice(0, 4), score: S.gone[id] ?? (+d.score || 0) });
+        S.players.push({ uid: id, name: String(d.name || `玩家${S.players.length + 1}`).slice(0, 8), av: String(d.av).slice(0, 4), coins: S.gone[id] ?? (+d.coins || 0) });
         note(`${playerOf(id).name} 進來了！`);
       }
-      S.custom = mergeBanks(S.custom, d.banks);
+      S.pool[id] = cleanList(d.words);
       S.recalled = [...new Set([...S.recalled, ...(Array.isArray(d.recalled) ? d.recalled.map(String) : [])])].slice(-300);
       S.letters = alive(mergeLetters(S.letters, d.letters), S.recalled);
       sync(); sendTo(c, { t: "strokes", r: S.r, strokes });
@@ -375,12 +424,14 @@ function removePlayer(id) {
   clients.delete(id);
   if (v) v.conn.close();
   if (!p) return;
-  S.gone[id] = p.score;
+  S.gone[id] = p.coins;
+  delete S.pool[id];
   S.players = S.players.filter(x => x !== p);
   note(`${p.name} 離開了`);
-  const playing = ["choose", "draw", "reveal"].includes(S.phase);
+  const playing = PLAYING.includes(S.phase);
   if (playing && S.players.length < 2) toMenu();
-  else if (playing && S.phase !== "reveal" && S.drawer === id) nextTurn();
+  else if ((S.phase === "choose" || S.phase === "draw") && S.drawer === id) nextTurn();
+  else if (S.phase === "mini" && allAnswered()) finishMini();
   else if (S.phase === "draw" && S.mode === "relay" && S.turn === id) passBrush();
   else if (S.phase === "draw" && allGuessed()) reveal();
   sync();
@@ -389,12 +440,14 @@ function removePlayer(id) {
 // ---------- 遊戲規則（房主裁判） ----------
 const playerOf = id => S.players.find(p => p.uid === id);
 const note = (text, sys = true) => { S.log.push({ text, sys }); S.log = S.log.slice(-30); };
-const bankOf = name => Object.hasOwn(S.custom, name) ? S.custom[name] : [];
-const mayDraw = (s, id) => s.phase === "draw" && !s.paused && (s.mode === "relay" ? s.turn === id : s.drawer === id);
+const PLAYING = ["choose", "draw", "reveal", "mini", "miniResult"];
+const mayDraw = (s, id) => !s.paused && (s.phase === "draw" ? (s.mode === "relay" ? s.turn === id : s.drawer === id)
+  : s.phase === "mini" && s.mini.kind === "draw" && !(id in s.mini.answers));
+const allAnswered = () => S.players.every(p => p.uid in S.mini.answers);
 const allGuessed = () => S.mode === "guess" && S.players.every(p => p.uid === S.drawer || S.guessed.includes(p.uid));
 
 function setTimer(sec, job) { S.total = sec; S.end = Date.now() + sec * 1000; S.job = job; }
-function clearRound() { S.end = 0; S.job = ""; S.paused = false; S.word = ""; S.choices = []; S.guessed = []; S.surprise = null; S.r = rid(); strokes = []; }
+function clearRound() { S.end = 0; S.job = ""; S.paused = false; S.word = ""; S.choices = []; S.guessed = []; S.surprises = []; S.mini = null; S.r = rid(); strokes = []; }
 function toMenu() { clearRound(); S.phase = "menu"; S.drawer = ""; }
 function endGame() { clearRound(); S.phase = "end"; S.drawer = ""; S.boom++; }
 
@@ -408,7 +461,7 @@ function nextTurn() {
   S.played.push(next.uid); S.drawer = next.uid;
   // 接力合畫：從內建清單和自己加的題目隨機抽，盡量不重複
   if (S.mode === "relay") {
-    const all = [...new Set([...RELAY_WORDS, ...Object.values(S.custom).flat()])];
+    const all = [...new Set([...RELAY_WORDS, ...Object.values(S.pool).flat()])];
     let left = all.filter(w => !S.used.includes(w));
     if (!left.length) { S.used = []; left = all; }
     const w = pick(left); S.used.push(w);
@@ -435,32 +488,62 @@ function reveal(skipped) {
   S.phase = "reveal"; setTimer(8, "next");
   note(`${skipped ? "跳過！" : ""}答案是「${S.word}」`);
   const success = !skipped && (S.mode === "relay" || S.guessed.length > 0);
-  if (success) celebrate();
+  if (!success) { S.streak = 0; return; }
+  if (++S.streak >= 3) { S.streak = 0; note("🍀 好運連連！連續答對三題，抽兩個驚喜"); celebrate(2); }
+  else if (Math.random() < SURPRISE_CHANCE) celebrate(1);
 }
 
-function celebrate() {
-  const kinds = ["fortune", "fortune", "kangaroo", "rainbow"];
-  if (S.mode === "guess") kinds.push("bonus");
-  const kind = pick(kinds);
-  let g;
-  if (kind === "fortune") { const title = pick(Object.keys(FORTUNES)); g = { icon: "🥠", title, text: pick(FORTUNES[title]) }; }
-  else if (kind === "kangaroo") g = { icon: "🦘", title: "袋鼠大遊行", text: "恭喜！一群袋鼠跳出來幫你們慶祝" };
-  else if (kind === "rainbow") g = { icon: "🌈", title: "彩虹出現了", text: "默契值上升中" };
-  else {
-    const p = playerOf(S.guessed[0]);
-    if (p) p.score += 1;
-    g = { icon: "🧧", title: "跨年紅包", text: `${p ? p.name : "第一位猜中的人"} 抽到 +1 分！` };
+function celebrate(count) {
+  const winners = S.mode === "relay" ? S.players : [playerOf(S.guessed[0])].filter(Boolean);
+  const who = winners.map(p => p.name).join("、");
+  const give = n => winners.map(p => {
+    const got = p.double ? n * 2 : n; p.double = false; p.coins += got;
+    return `${p.name} +${got}`;
+  }).join("、") + " 枚金幣";
+  const kinds = shuffle(["fortune", "parade", "parade", "parade", "rainbow", "rich", "coins", "double", "prophecy", "dance", "fireworks", "red"]);
+  for (let i = 0; i < count; i++) {
+    const k = kinds[i];
+    let g;
+    if (k === "fortune") { const t = pick(Object.keys(FORTUNES)); g = { icon: "🥠", title: t, text: pick(FORTUNES[t]) }; }
+    else if (k === "parade") { const [a, n] = pick(PARADES); g = { icon: a, title: `${n}大遊行`, text: `一大群${n}跑出來幫你們慶祝！`, fx: "parade" }; }
+    else if (k === "rainbow") g = { icon: "🌈", title: "彩虹出現了", text: "默契值上升中" };
+    else if (k === "rich") g = { icon: "💰", title: "財神降臨", text: give(10), fx: "coins" };
+    else if (k === "coins") g = { icon: "🪙", title: "零錢掉落", text: give(2 + Math.floor(Math.random() * 4)), fx: "coins" };
+    else if (k === "red") g = { icon: "🧧", title: "跨年紅包", text: give(1), fx: "coins" };
+    else if (k === "double") { winners.forEach(p => p.double = true); g = { icon: "🎰", title: "幸運翻倍", text: `${who} 下一次拿到的金幣加倍` }; }
+    else if (k === "prophecy") g = { icon: "🥠", title: "神秘預言", text: "2027 年會發生一件意想不到的好事" };
+    else if (k === "dance") g = { icon: "🦘", title: "袋鼠守護", text: "袋鼠出來跳舞慶祝！", fx: "dance" };
+    else g = { icon: "🎆", title: "煙火大爆發", text: "提早放跨年煙火！", fx: "fireworks" };
+    S.surprises.push(g);
   }
-  S.boom++; S.surprise = g;
+  S.boom++;
+}
+
+// 回合結束：偶爾來個小遊戲
+function afterReveal() {
+  if (Math.random() >= MINI_CHANCE) return nextTurn();
+  const hasArt = strokes.length > 0;
+  const m = pick(MINIS.filter(x => hasArt || !x.art));
+  clearRound();
+  S.phase = "mini"; S.mini = { ...m, q: m.q.replace("{x}", pick(ONE_LINE)), answers: {} };
+  setTimer(m.sec, "mini");
+}
+function finishMini() { S.phase = "miniResult"; setTimer(20, "after"); }
+function timeUp() {
+  if (S.job === "next") afterReveal();
+  else if (S.job === "after") nextTurn();
+  else if (S.job === "mini") finishMini();
+  else if (S.mode === "relay") passBrush();
+  else reveal();
 }
 
 function act(who, d) {
   const p = playerOf(who);
   if (!p) return;
-  const playing = ["choose", "draw", "reveal"].includes(S.phase);
+  const playing = PLAYING.includes(S.phase);
   if (d.a === "start" && (S.phase === "menu") && S.players.length >= 2 && MODES[d.mode]) {
     S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60; S.rounds = ROUNDS.includes(d.rounds) ? d.rounds : 5;
-    S.players.forEach(x => x.score = 0); S.gone = {};
+    S.players.forEach(x => { x.coins = 0; x.double = false; }); S.gone = {}; S.streak = 0;
     S.round = 1; S.played = []; S.log = [];
     note(`── ${MODES[d.mode][0]} ──`);
     nextTurn();
@@ -472,15 +555,18 @@ function act(who, d) {
     const text = String(d.text).trim().slice(0, 12);
     if (!text) return;
     if (text === S.word) {
-      const points = S.guessed.length ? 1 : 2;      // 第一個猜中 2 分，之後 1 分
-      if (!S.guessed.length && playerOf(S.drawer)) playerOf(S.drawer).score += 1;
-      p.score += points; S.guessed.push(who);
-      note(`🎉 ${p.name} 猜對了！+${points} 分`);
+      S.guessed.push(who);
+      note(`🎉 ${p.name} 猜對了！`);
       if (allGuessed()) reveal();
     } else note(`${p.name} 猜：${text}${[...text].some(ch => S.word.includes(ch)) ? "（很接近！🔥）" : ""}`, false);
   } else if (d.a === "skip" && (S.phase === "choose" || S.phase === "draw") && who === S.drawer) {
     if (S.phase === "choose") nextTurn(); else reveal(!(S.mode === "guess" && S.guessed.length));
-  } else if (d.a === "next" && S.phase === "reveal") nextTurn();
+  } else if (d.a === "next" && S.phase === "reveal") afterReveal();
+  else if (d.a === "next" && (S.phase === "mini" || S.phase === "miniResult")) nextTurn();
+  else if (d.a === "answer" && S.phase === "mini" && !S.paused && !(who in S.mini.answers)) {
+    S.mini.answers[who] = S.mini.kind === "text" ? String(d.text).trim().slice(0, 30) : "";
+    if (allAnswered()) finishMini();
+  }
   else if (d.a === "pause" && playing) {
     S.paused = !S.paused;
     if (S.paused) { S.remain = S.end ? S.end - Date.now() : 0; S.end = 0; }
@@ -499,10 +585,7 @@ function act(who, d) {
     const l = S.letters.find(x => x.id === d.id);
     if (!l || l.uid !== who) return;
     S.recalled = [...S.recalled, l.id].slice(-300); S.letters = alive(S.letters, S.recalled);
-  } else if (d.a === "addWords") {
-    const n = String(d.name).trim().slice(0, 10) || "我的題庫";
-    S.custom = mergeBanks(S.custom, { [n]: String(d.words).split(/[,，、\n]+/) });
-  } else if (d.a === "delBank" && Object.hasOwn(S.custom, d.name)) delete S.custom[d.name];
+  } else if (d.a === "words") { S.pool[who] = cleanList(d.list); return; }
   else return;
   sync();
 }
@@ -515,10 +598,7 @@ setInterval(() => {
   if (slept) { hostSeen = now; clients.forEach(v => v.seen = now); }
   if (isHost && S) {
     if (S.end && now >= S.end) {
-      if (S.job === "next") nextTurn();
-      else if (S.mode === "relay") passBrush();
-      else reveal();
-      sync();
+      timeUp(); sync();
     } else if (S.phase === "draw" && S.mode === "guess" && !S.hinted && S.end && S.word.length > 1 && S.end - now <= S.total * 500) {
       const i = Math.floor(Math.random() * [...S.word].length);
       S.hint[i] = [...S.word][i]; S.hinted = true; note("💡 提示出現了！"); sync();
@@ -542,9 +622,10 @@ function action(a, extra) {
 
 // 不該知道的人，拿不到答案
 function viewFor(id) {
-  const { gone, ...v } = S;
+  const { gone, pool, ...v } = S;
   v.left = S.paused ? S.remain : S.end ? Math.max(0, S.end - Date.now()) : 0;
   if (S.phase === "draw" && S.mode === "guess" && id !== S.drawer && !S.guessed.includes(id)) v.word = "";
+  if (S.phase === "mini") v.mini = { ...S.mini, answers: Object.fromEntries(Object.keys(S.mini.answers).map(k => [k, k === id ? S.mini.answers[k] : ""])) };
   return v;
 }
 function sync() {
@@ -562,12 +643,12 @@ function apply(v) {
   const party = lastBoom !== null && v.boom > lastBoom;
   lastBoom = v.boom;
   render();
-  if (party) { fireworks(); if (v.surprise) openGift(v.surprise); }
+  if (party) openGift(v.surprises);
+  if (justEnded && strokes.length) lastArt = cv.toDataURL("image/png");
   if (justEnded && v.word && strokes.length) { album.push(makeCard()); album = album.slice(-20); saveAlbum(); render(); }
 
-  save("banks", v.custom);
-  const meNow = v.players.find(p => p.uid === uid);
-  if (meNow) save("myScore", meNow.score);
+    const meNow = v.players.find(p => p.uid === uid);
+  if (meNow) save("myCoins", meNow.coins);
   const stored = load("letters", []), known = new Set(stored.map(l => l.id));
   if (v.letters.some(l => l.uid !== uid && !known.has(l.id))) toast("✉️ 你收到一封秘密信件");
   const recalled = [...new Set([...load("recalled", []), ...v.recalled])].slice(-300);
@@ -578,13 +659,14 @@ function apply(v) {
 
 function render() {
   const v = view, phase = v.phase, iDraw = v.drawer === uid, drawing = phase === "draw", end = phase === "reveal";
-  const playing = ["choose", "draw", "reveal"].includes(phase);
+  const playing = PLAYING.includes(phase), mini = v.mini, inMini = phase === "mini", result = phase === "miniResult";
   const nameOf = id => v.players.find(p => p.uid === id)?.name || "";
 
   $("players").replaceChildren(...v.players.map(p => {
     const box = el("div", `${p.av} ${p.name}${p.uid === uid ? "（我）" : ""} `, "player");
-    box.append(el("b", p.score));
+    if (p.coins) box.append(el("b", ` 🪙${p.coins}`));
     if (v.guessed.includes(p.uid)) box.append(el("span", " ✅"));
+    if (inMini && p.uid in mini.answers) box.append(el("span", " ✅"));
     if (drawing ? mayDraw({ ...v, paused: false }, p.uid) : phase === "choose" && v.drawer === p.uid) box.classList.add("drawing");
     return box;
   }));
@@ -599,6 +681,8 @@ function render() {
     else t = `猜猜看：${v.hint.join(" ")}`;
   }
   if (end) t = `答案：${v.word}`;
+  if (inMini) t = uid in mini.answers ? "交出去了！等大家…" : `${mini.icon} ${mini.title}`;
+  if (result) t = `${mini.icon} ${mini.title}・大公開`;
   if (phase === "end") t = "遊戲結束！";
   if (v.paused) t = "⏸️ 暫停中";
   $("status").textContent = t;
@@ -606,12 +690,22 @@ function render() {
 
   show("bar2", playing);
   $("pause").textContent = v.paused ? "▶️ 繼續" : "⏸️ 暫停";
-  show("timer", drawing);
+  show("timer", drawing || inMini);
   show("menu", phase === "menu");
   show("setWord", phase === "choose" && iDraw && !v.paused);
-  show("board", drawing || end);
+  show("board", drawing || end || (inMini && mini.kind === "draw"));
+  show("miniCard", inMini || result);
+  if (mini) $("miniQ").textContent = mini.q;
+  show("artRef", !!(mini && mini.art && lastArt)); if (lastArt) $("artRef").src = lastArt;
+  show("answerRow", inMini && mini.kind === "text" && !(uid in mini.answers) && !v.paused);
+  show("done", inMini && mini.kind === "draw" && !(uid in mini.answers) && !v.paused);
+  show("gallery", result);
+  show("miniNext", inMini || result);
+  $("miniNext").textContent = result ? "下一題 ➡️" : "跳過小遊戲";
+  if (result) renderGallery(); else $("gallery").replaceChildren();
   show("tools", mayDraw(v, uid));
-  show("clear", v.mode !== "relay");
+  show("clear", inMini ? !mini.one : v.mode !== "relay");
+  show("undo", !(inMini && mini.one));
   show("guessRow", drawing && !v.paused && v.mode === "guess" && !iDraw && !v.guessed.includes(uid));
   show("skip", (drawing || phase === "choose") && iDraw && !v.paused);
   show("save", end && album.length > 0);
@@ -620,19 +714,15 @@ function render() {
   show("banks", phase === "menu" && banksOpen);
   show("ranking", phase === "end");
 
-  const ranked = [...v.players].sort((a, b) => b.score - a.score);
-  $("rankList").replaceChildren(...ranked.map((p, i) => el("p", `${["🥇","🥈","🥉"][ranked.findIndex(x => x.score === p.score)] || "🌿"} ${p.av} ${p.name}　${p.score} 分`)));
+  $("rankList").replaceChildren(el("p", `🎉 玩完 ${v.round} 回合，大家辛苦了！`),
+    ...v.players.map(p => el("p", `${p.av} ${p.name}　🪙 ${p.coins} 枚幸運金幣`)));
   $("log").replaceChildren(...v.log.map(l => el("div", l.text, l.sys ? "sys" : "")));
   $("log").scrollTop = $("log").scrollHeight;
 
   show("secRow", mode === "guess");
   [...$("caps").children].forEach((b, i) => { b.classList.toggle("on", CAPS[i] === v.cap); b.disabled = CAPS[i] < v.players.length; });
   $("start").disabled = v.players.length < 2;
-  $("bankList").replaceChildren(...Object.entries(v.custom).map(([n, w]) => {
-    const row = el("p", `${n}（${w.length} 題）：${w.join("、")} `);
-    row.append(btn("刪除", () => confirm(`刪除題庫「${n}」？`) && action("delBank", { name: n }), "ghost"));
-    return row;
-  }));
+  renderBanks();
   $("album").textContent = `📚 我的畫冊（${album.length}）`;
   $("album").disabled = !album.length;
   redraw();
@@ -655,7 +745,12 @@ function redraw() {
   const c = cv.getContext("2d");
   c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);
   c.lineCap = c.lineJoin = "round";
-  for (const s of strokes) {
+  let list = strokes;
+  if (view && view.phase === "mini") list = view.mini.blind && !(uid in view.mini.answers) ? [] : strokes.filter(s => s.o === uid);
+  paintStrokes(c, list);
+}
+function paintStrokes(c, list) {
+  for (const s of list) {
     c.strokeStyle = s.color; c.lineWidth = s.size; c.beginPath();
     s.points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
     if (s.points.length === 1) c.lineTo(s.points[0][0] + 0.1, s.points[0][1]);
@@ -668,11 +763,38 @@ function pos(e) {
 }
 cv.onpointerdown = e => {
   if (!view || !mayDraw(view, uid) || !e.isPrimary) return;
+  if (view.phase === "mini" && view.mini.one && strokes.some(s => s.o === uid)) return;
   cv.setPointerCapture(e.pointerId); current = e.pointerId;
   myDraw({ op: "begin", stroke: { color: erasing ? "#ffffff" : color, size: erasing ? 40 : size, points: [pos(e)] } });
 };
 cv.onpointermove = e => { if (current === e.pointerId && mayDraw(view, uid)) myDraw({ op: "point", p: pos(e) }); };
 cv.onpointerup = cv.onpointercancel = () => current = null;
+
+// 小遊戲揭曉：每個人的作品或答案
+function renderGallery() {
+  $("gallery").replaceChildren(...view.players.map(p => {
+    const item = el("figure", "");
+    if (view.mini.kind === "draw") {
+      const c = document.createElement("canvas"); c.width = 800; c.height = 600;
+      const x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, 800, 600); x.lineCap = x.lineJoin = "round";
+      paintStrokes(x, strokes.filter(s => s.o === p.uid));
+      item.append(c);
+    } else item.append(el("blockquote", view.mini.answers[p.uid] || "（沒有回答）"));
+    item.append(el("figcaption", `${p.av} ${p.name}`));
+    return item;
+  }));
+}
+
+// 自己的題庫：只存在這支手機
+function renderBanks() {
+  $("bankList").replaceChildren(...Object.entries(banks).map(([n, w]) => {
+    const row = el("p", `${n}（${w.length} 題）：${w.join("、")} `);
+    row.append(btn("刪除", () => { if (confirm(`刪除題庫「${n}」？`)) { delete banks[n]; saveBanks(); } }, "ghost"));
+    return row;
+  }));
+}
+function saveBanks() { save("banks", banks); renderBanks(); if (view) action("words", { list: myWords() }); }
 
 // ---------- 紀念卡 ----------
 // 紀念卡背景：天空、太陽、山
@@ -759,11 +881,30 @@ function fireworks() {
   })();
 }
 
-function openGift(g) {
-  $("sIcon").textContent = g.icon; $("sTitle").textContent = g.title; $("sText").textContent = g.text;
+function spawn(text, cls, style, ms) {
+  const d = el("div", "", cls); d.append(el("span", text));
+  Object.assign(d.style, style); d.firstChild.style.animationDelay = `-${Math.random()}s`;
+  document.body.append(d); setTimeout(() => d.remove(), ms);
+}
+function playFx(g) {
+  if (g.fx === "parade") for (let i = 0; i < 48; i++) {
+    const sec = 4 + Math.random() * 2, delay = Math.random() * 3;
+    spawn(g.icon, "walker", { top: 8 + (i % 8) * 11 + Math.random() * 4 + "%", fontSize: 28 + Math.random() * 30 + "px",
+      animationDuration: sec + "s", animationDelay: delay + "s" }, (sec + delay) * 1000);
+  }
+  else if (g.fx === "dance") for (let i = 0; i < 9; i++)
+    spawn("🦘", "dancer", { left: 4 + (i % 3) * 32 + "%", top: 12 + Math.floor(i / 3) * 27 + "%" }, 6000);
+  else if (g.fx === "fireworks") { fireworks(); setTimeout(fireworks, 700); setTimeout(fireworks, 1400); }
+  else for (let i = 0; i < 24; i++) setTimeout(() => floatEmoji(pick([g.icon, g.fx === "coins" ? "🪙" : "✨"])), i * 90);
+}
+function openGift(list) {
+  if (!list.length) return;
+  $("gifts").replaceChildren(...list.map(g => {
+    const d = el("div", ""); d.append(el("div", g.icon, "gicon"), el("h2", g.title), el("p", g.text)); return d;
+  }));
   show("surprise", true);
+  list.forEach(playFx);
   clearTimeout(giftTimer); giftTimer = setTimeout(() => show("surprise", false), 7000);
-  for (let i = 0; i < 18; i++) setTimeout(() => floatEmoji(pick([g.icon, "🍃", "✨"])), i * 110);
 }
 function toast(text) {
   $("toast").textContent = text; show("toast", true);
@@ -882,7 +1023,17 @@ $("sendGuess").onclick = () => { action("guess", { text: $("guess").value }); $(
 $("banksBtn").onclick = () => { banksOpen = !banksOpen; show("banks", banksOpen); };
 $("addBank").onclick = () => {
   if (!$("bankWords").value.trim()) return;
-  action("addWords", { name: $("bankName").value, words: $("bankWords").value }); $("bankWords").value = ""; toast("已加入題庫 ✅");
+  const n = $("bankName").value.trim().slice(0, 10) || "我的題庫";
+  banks = cleanBanks({ ...banks, [n]: [...(Object.hasOwn(banks, n) ? banks[n] : []), ...$("bankWords").value.split(/[,，、\n]+/)] });
+  saveBanks(); $("bankWords").value = ""; toast("已加入題庫 ✅（只有你看得到）");
+};
+$("done").onclick = () => action("answer");
+$("sendAnswer").onclick = () => { if ($("answer").value.trim()) { action("answer", { text: $("answer").value }); $("answer").value = ""; } };
+$("miniNext").onclick = () => action("next");
+$("wipe").onclick = () => {
+  if (!confirm("要清除這支手機裡的畫冊、信件、題庫和金幣嗎？清掉就找不回來了。")) return;
+  Object.keys(localStorage).filter(k => k.startsWith("nihua2027-")).forEach(k => localStorage.removeItem(k));
+  location.reload();
 };
 $("secret").onclick = () => { show("mail", true); setTab("in"); };
 $("tabIn").onclick = () => setTab("in");
@@ -914,7 +1065,7 @@ function openViewer(i, list = shots) {
   show("viewer", true);
 }
 const onEnter = (input, button) => $(input).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $(button).click(); };
-onEnter("room", "enter"); onEnter("word", "sendWord"); onEnter("guess", "sendGuess");
+onEnter("room", "enter"); onEnter("word", "sendWord"); onEnter("guess", "sendGuess"); onEnter("answer", "sendAnswer");
 window.addEventListener("pagehide", () => { if (peer) peer.destroy(); });
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 </script>
