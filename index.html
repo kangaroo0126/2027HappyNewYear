@@ -108,16 +108,14 @@
       <p id="modeDesc"></p>
       <p>回合數（每人各出題一次算一回合）<br><span id="roundsBox"></span></p>
       <p id="secRow">限時 <span id="secs"></span></p>
-      <p>出題方式 <span id="sources"></span></p>
-      <p id="catRow">題庫 <span id="cats"></span></p>
       <p>人數上限 <span id="caps"></span></p>
       <button id="start">▶️ 開始遊戲</button><br>
-      <button id="banksBtn" class="ghost">✏️ 我的題庫</button>
+      <button id="banksBtn" class="ghost">✏️ 接力加題</button>
       <button id="album" class="ghost">📚 我的畫冊</button>
     </div>
 
     <div id="banks" class="hide card">
-      <p>新增題目（房間裡的人共用）</p>
+      <p>幫「接力合畫」加題目（房間裡的人共用）</p>
       <input id="bankName" maxlength="10" placeholder="題庫名稱，例如：我們的回憶">
       <textarea id="bankWords" rows="3" placeholder="題目用逗號或換行分開"></textarea>
       <button id="addBank">➕ 加入題庫</button>
@@ -129,10 +127,8 @@
     <div id="setWord" class="hide card">
       <input id="word" maxlength="12" placeholder="輸入題目">
       <button id="sendWord">出題</button>
-      <button id="randomWord" class="ghost">🎲 幫我想</button>
-    </div>
-    <div id="choose" class="hide card"></div>
-
+      </div>
+    
     <div id="board" class="hide">
       <canvas id="cv" class="board" width="800" height="600"></canvas>
       <div id="tools" class="hide">
@@ -155,9 +151,10 @@
 <div id="mail" class="hide">
   <div class="mailbox">
     <button id="mailClose" class="ghost">✖️ 關閉</button>
-    <div id="letters"></div>
-    <textarea id="letter" class="paper" rows="9" maxlength="1000" aria-label="信紙"></textarea>
+    <textarea id="letter" class="paper" rows="7" maxlength="1000" aria-label="信紙"></textarea>
     <button id="sendLetter">✉️ 寄出</button>
+    <div><button id="tabIn" class="ghost">📥 收到的</button><button id="tabOut" class="ghost">📤 我寄的</button><button id="tabStar" class="ghost">⭐ 收藏</button></div>
+    <div id="letters"></div>
   </div>
 </div>
 
@@ -165,12 +162,11 @@
 <div id="toast" class="hide"></div>
 
 <div id="viewer" class="hide">
-  <p>手機可以<b>長按圖片</b>儲存</p>
+  <p>按「下載圖片」，或在手機上長按圖片儲存</p>
   <img id="shot" alt="畫作紀念卡">
   <div>
     <button id="prev" class="ghost">⬅️</button> <span id="page"></span> <button id="nextShot" class="ghost">➡️</button>
   </div>
-  <button id="share">📤 分享／存到相簿</button>
   <button id="download">⬇️ 下載圖片</button>
   <button id="close" class="ghost">關閉</button>
 </div>
@@ -181,13 +177,16 @@
 const ALLOWED_ROOMS = ["0906"];          // 房間密碼
 const PREFIX = "nihua2027-v2-7k3q9x-";   // 避免跟別人撞號的代號
 const SECONDS = [30, 40, 50, 60];        // 猜猜看的限時秒數
-const ROUNDS = [1, 3, 5, 0];             // 回合數，0 代表無限
+const ROUNDS = [5, 10, 15];              // 回合數
 const CAPS = [2, 3, 4, 5];               // 房間人數
 const MODES = {
   guess: ["🔍 猜猜看", "一人出題並畫畫・其他人限時猜"],
-  relay: ["🤝 接力合畫", "一人出題・大家每人 10 秒輪流畫"]
+  relay: ["🤝 接力合畫", "系統隨機出題・大家每人 10 秒輪流畫"]
 };
-const SOURCES = { manual: "✍️ 人工出題", bank: "📚 我的題庫" };
+// 接力合畫的題目（想增加就照格式往後加）
+const RELAY_WORDS = ["太陽","彩虹","大樹","瀑布","雪山","露營","熱氣球","燈塔","帆船","火車","城堡","摩天輪","生日蛋糕","聖誕樹","雪人",
+  "長頸鹿","大象","袋鼠","企鵝","章魚","鯨魚","蝴蝶","恐龍","貓咪","小狗","珍珠奶茶","火鍋","漢堡","壽司","西瓜",
+  "腳踏車","飛機","火箭","潛水艇","雨傘","吉他","煙火","日出","海邊","101大樓"];
 // 答對時隨機出現的驚喜
 const FORTUNES = {
   "大吉": ["你的 2027 已開啟「順風模式」，衝就對了！", "宇宙已幫你把路燈全開，今年想做什麼都綠燈通行！", "恭喜解鎖「心想事成」體驗卡，有效期限整整 365 天！", "恭喜解鎖「甜度爆表」年度套票，有效期限一輩子（還附贈免費續約）！"],
@@ -240,13 +239,15 @@ function mergeLetters(a, b) {
   return [...all.values()].sort((x, y) => x.t - y.t).slice(-100);
 }
 
+const alive = (list, gone) => list.filter(l => !gone.includes(l.id));
+
 const uid = load("uid", null) || rid(); save("uid", uid);
 let profile = load("profile", { name: "", av: "🐑" }), cap = load("cap", 2);
 let active = false, isHost = false, peer = null, conn = null, room = "", epoch = 0;
 const clients = new Map();               // 房主用：uid -> { conn, seen }
 let S = null, view = null, strokes = [], current = null;
 let color = "#222222", size = 10, erasing = false;
-let mode = "guess", source = "manual", cat = "", secs = 60, rounds = 3;
+let mode = "guess", secs = 60, rounds = 5;
 let album = load("album", []), page = 0, shots = [];
 let endAt = 0, lastBoom = null, banksOpen = false, toastTimer, giftTimer, hostSeen = 0, lastTick = Date.now();
 
@@ -279,7 +280,7 @@ function retry() {
   const mine = epoch;
   view = null; strokes = [];
   $("status").textContent = "重新連線中…（最久約一分鐘）";
-  ["menu", "setWord", "choose", "board", "banks", "bar2", "ranking", "timer", "skip", "log"].forEach(id => show(id, false));
+  ["menu", "setWord", "board", "banks", "bar2", "ranking", "timer", "skip", "log"].forEach(id => show(id, false));
   setTimeout(() => { if (active && epoch === mine) attempt(); }, 1500 + Math.random() * 2000);
 }
 
@@ -310,7 +311,7 @@ function join() {
     c.on("open", () => {
       if (!ok()) return;
       hostSeen = Date.now();
-      c.send({ t: "action", a: "hello", uid, ...profile, score: load("myScore", 0), banks: load("banks", {}), letters: load("letters", []) });
+      c.send({ t: "action", a: "hello", uid, ...profile, score: load("myScore", 0), banks: load("banks", {}), letters: load("letters", []), recalled: load("recalled", []) });
     });
     c.on("data", d => { if (ok()) { hostSeen = Date.now(); onHostData(d); } });
     c.on("close", () => { if (ok()) retry(); });
@@ -333,9 +334,9 @@ const broadcast = (d, except) => clients.forEach((v, id) => { if (id !== except)
 function becomeHost() {
   isHost = true;
   S = { phase: "menu", r: rid(), cap, players: [{ uid, name: profile.name || "玩家1", av: profile.av, score: 0 }], gone: {},
-        mode: "guess", source: "manual", cat: "", secs: 60, rounds: 3, round: 1, played: [], drawer: "", word: "", choices: [],
-        guessed: [], turn: "", turns: 0, hint: [], hinted: false, end: 0, total: 0, remain: 0, paused: false, job: "",
-        log: [], custom: cleanBanks(load("banks", {})), letters: mergeLetters([], load("letters", [])), boom: 0, surprise: null };
+        mode: "guess", secs: 60, rounds: 5, round: 1, played: [], drawer: "", word: "", choices: [],
+        guessed: [], used: [], turn: "", turns: 0, hint: [], hinted: false, end: 0, total: 0, remain: 0, paused: false, job: "",
+        log: [], custom: cleanBanks(load("banks", {})), recalled: load("recalled", []), letters: alive(mergeLetters([], load("letters", [])), load("recalled", [])), boom: 0, surprise: null };
   strokes = [];
   sync();
 }
@@ -354,7 +355,9 @@ function accept(c, mine) {
         S.players.push({ uid: id, name: String(d.name || `玩家${S.players.length + 1}`).slice(0, 8), av: String(d.av).slice(0, 4), score: S.gone[id] ?? (+d.score || 0) });
         note(`${playerOf(id).name} 進來了！`);
       }
-      S.custom = mergeBanks(S.custom, d.banks); S.letters = mergeLetters(S.letters, d.letters);
+      S.custom = mergeBanks(S.custom, d.banks);
+      S.recalled = [...new Set([...S.recalled, ...(Array.isArray(d.recalled) ? d.recalled.map(String) : [])])].slice(-300);
+      S.letters = alive(mergeLetters(S.letters, d.letters), S.recalled);
       sync(); sendTo(c, { t: "strokes", r: S.r, strokes });
       return;
     }
@@ -403,9 +406,13 @@ function nextTurn() {
     S.round++; S.played = []; next = S.players[0];
   }
   S.played.push(next.uid); S.drawer = next.uid;
-  if (S.source === "bank" && bankOf(S.cat).length) {
-    if (S.mode === "relay") return startDraw(pick(bankOf(S.cat)));
-    S.choices = shuffle(bankOf(S.cat)).slice(0, 3);
+  // 接力合畫：從內建清單和自己加的題目隨機抽，盡量不重複
+  if (S.mode === "relay") {
+    const all = [...new Set([...RELAY_WORDS, ...Object.values(S.custom).flat()])];
+    let left = all.filter(w => !S.used.includes(w));
+    if (!left.length) { S.used = []; left = all; }
+    const w = pick(left); S.used.push(w);
+    return startDraw(w);
   }
   S.phase = "choose";
 }
@@ -452,16 +459,14 @@ function act(who, d) {
   if (!p) return;
   const playing = ["choose", "draw", "reveal"].includes(S.phase);
   if (d.a === "start" && (S.phase === "menu") && S.players.length >= 2 && MODES[d.mode]) {
-    S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60; S.rounds = ROUNDS.includes(d.rounds) ? d.rounds : 3;
-    S.cat = bankOf(d.cat).length ? d.cat : Object.keys(S.custom)[0] || "";
-    S.source = d.source === "bank" && S.cat ? "bank" : "manual";
+    S.mode = d.mode; S.secs = SECONDS.includes(d.secs) ? d.secs : 60; S.rounds = ROUNDS.includes(d.rounds) ? d.rounds : 5;
     S.players.forEach(x => x.score = 0); S.gone = {};
     S.round = 1; S.played = []; S.log = [];
-    note(`── ${MODES[d.mode][0]}・${SOURCES[S.source]} ──`);
+    note(`── ${MODES[d.mode][0]} ──`);
     nextTurn();
   } else if (d.a === "word" && S.phase === "choose" && !S.paused && who === S.drawer) {
     const w = String(d.word).trim().slice(0, 12);
-    if (!w || (S.choices.length && !S.choices.includes(w))) return;
+    if (!w) return;
     startDraw(w);
   } else if (d.a === "guess" && S.phase === "draw" && !S.paused && S.mode === "guess" && who !== S.drawer && !S.guessed.includes(who)) {
     const text = String(d.text).trim().slice(0, 12);
@@ -490,6 +495,10 @@ function act(who, d) {
     const text = String(d.text).trim().slice(0, 1000);
     if (!text) return;
     S.letters = mergeLetters(S.letters, [{ id: rid(), uid: who, name: p.name, text, t: Date.now() }]);
+  } else if (d.a === "recall") {                    // 只能收回自己寄的信
+    const l = S.letters.find(x => x.id === d.id);
+    if (!l || l.uid !== who) return;
+    S.recalled = [...S.recalled, l.id].slice(-300); S.letters = alive(S.letters, S.recalled);
   } else if (d.a === "addWords") {
     const n = String(d.name).trim().slice(0, 10) || "我的題庫";
     S.custom = mergeBanks(S.custom, { [n]: String(d.words).split(/[,，、\n]+/) });
@@ -536,7 +545,6 @@ function viewFor(id) {
   const { gone, ...v } = S;
   v.left = S.paused ? S.remain : S.end ? Math.max(0, S.end - Date.now()) : 0;
   if (S.phase === "draw" && S.mode === "guess" && id !== S.drawer && !S.guessed.includes(id)) v.word = "";
-  if (id !== S.drawer) v.choices = [];
   return v;
 }
 function sync() {
@@ -562,7 +570,9 @@ function apply(v) {
   if (meNow) save("myScore", meNow.score);
   const stored = load("letters", []), known = new Set(stored.map(l => l.id));
   if (v.letters.some(l => l.uid !== uid && !known.has(l.id))) toast("✉️ 你收到一封秘密信件");
-  save("letters", mergeLetters(stored, v.letters));
+  const recalled = [...new Set([...load("recalled", []), ...v.recalled])].slice(-300);
+  save("recalled", recalled);
+  save("letters", alive(mergeLetters(stored, v.letters), recalled));
   renderLetters(v.letters);
 }
 
@@ -581,7 +591,7 @@ function render() {
 
   let t = "";
   if (phase === "menu") t = v.players.length < 2 ? "等第二位輸入密碼中…" : `選一個玩法（目前 ${v.players.length}/${v.cap} 人）`;
-  if (phase === "choose") t = iDraw ? (v.choices.length ? "選一個題目" : "✍️ 你來出題！") : `等 ${nameOf(v.drawer)} 出題…`;
+  if (phase === "choose") t = iDraw ? "✍️ 你來出題！" : `等 ${nameOf(v.drawer)} 出題…`;
   if (drawing) {
     if (v.mode === "relay") t = `題目：${v.word}｜${v.turn === uid ? "換你畫 ✏️" : `${nameOf(v.turn)} 在畫`}（剩 ${v.turns} 棒）`;
     else if (iDraw) t = `請畫：${v.word}`;
@@ -598,8 +608,7 @@ function render() {
   $("pause").textContent = v.paused ? "▶️ 繼續" : "⏸️ 暫停";
   show("timer", drawing);
   show("menu", phase === "menu");
-  show("setWord", phase === "choose" && iDraw && !v.choices.length && !v.paused);
-  show("choose", phase === "choose" && iDraw && v.choices.length > 0 && !v.paused);
+  show("setWord", phase === "choose" && iDraw && !v.paused);
   show("board", drawing || end);
   show("tools", mayDraw(v, uid));
   show("clear", v.mode !== "relay");
@@ -611,20 +620,14 @@ function render() {
   show("banks", phase === "menu" && banksOpen);
   show("ranking", phase === "end");
 
-  $("choose").replaceChildren(...v.choices.map(w => btn(w, () => action("word", { word: w }))));
   const ranked = [...v.players].sort((a, b) => b.score - a.score);
   $("rankList").replaceChildren(...ranked.map((p, i) => el("p", `${["🥇","🥈","🥉"][ranked.findIndex(x => x.score === p.score)] || "🌿"} ${p.av} ${p.name}　${p.score} 分`)));
   $("log").replaceChildren(...v.log.map(l => el("div", l.text, l.sys ? "sys" : "")));
   $("log").scrollTop = $("log").scrollHeight;
 
-  const names = Object.keys(v.custom);
-  if (!names.includes(cat)) cat = names[0] || "";
-  show("secRow", mode === "guess"); show("catRow", source === "bank");
-  $("cats").replaceChildren(...(names.length ? names.map(k => btn(k, () => { cat = k; render(); }, k === cat ? "on" : "ghost"))
-    : [el("span", "還沒有題庫，請先按「我的題庫」新增（現在會用人工出題）")]));
+  show("secRow", mode === "guess");
   [...$("caps").children].forEach((b, i) => { b.classList.toggle("on", CAPS[i] === v.cap); b.disabled = CAPS[i] < v.players.length; });
   $("start").disabled = v.players.length < 2;
-  show("randomWord", names.length > 0);
   $("bankList").replaceChildren(...Object.entries(v.custom).map(([n, w]) => {
     const row = el("p", `${n}（${w.length} 題）：${w.join("、")} `);
     row.append(btn("刪除", () => confirm(`刪除題庫「${n}」？`) && action("delBank", { name: n }), "ghost"));
@@ -768,21 +771,43 @@ function toast(text) {
 }
 
 // ---------- 秘密信件 ----------
-let shownLetters = "";
+let shownLetters = "", tab = "in", mailList = [];
+const marks = key => load(key, []);
+const toggleMark = (key, id) => { const a = marks(key); save(key, a.includes(id) ? a.filter(x => x !== id) : [...a, id].slice(-300)); };
+
+function setTab(name) { tab = name; shownLetters = ""; renderLetters(mailList); }
+
 function renderLetters(list) {
-  const theirs = list.filter(l => l.uid !== uid).length;
-  $("mailCount").textContent = theirs; show("mailCount", theirs > 0);
-  const key = list.map(l => l.id + l.text.length).join();
+  mailList = list;
+  const hidden = marks("hidden"), stars = marks("stars");
+  const inbox = list.filter(l => l.uid !== uid && !hidden.includes(l.id));
+  // 打開收件匣就算讀過
+  if (!$("mail").classList.contains("hide") && tab === "in")
+    save("read", [...new Set([...marks("read"), ...inbox.map(l => l.id)])].slice(-300));
+  const unread = inbox.filter(l => !marks("read").includes(l.id)).length;
+  $("mailCount").textContent = unread; show("mailCount", unread > 0);
+  [["tabIn", "in"], ["tabOut", "out"], ["tabStar", "star"]].forEach(([id, t]) => $(id).classList.toggle("on", t === tab));
+
+  const items = tab === "out" ? list.filter(l => l.uid === uid) : tab === "star" ? inbox.filter(l => stars.includes(l.id)) : inbox;
+  const key = tab + items.map(l => l.id + stars.includes(l.id)).join();
   if (key === shownLetters) return;          // 信沒變就不重畫，閱讀時才不會跳動
   shownLetters = key;
-  const nodes = list.filter(l => l.uid !== uid && l.text).map(l => {
+
+  const again = () => { shownLetters = ""; renderLetters(mailList); };
+  const nodes = [...items].reverse().map(l => {
     const paper = el("div", l.text, "paper");
-    paper.append(el("div", `— ${l.name}　${new Date(l.t).toLocaleDateString("zh-TW")}`, "sign"));
-    const keep = btn("📸 存成圖片", () => openViewer(0, [letterCard(l)]), "ghost");
-    const box = el("div", ""); box.append(paper, keep);
+    paper.append(el("div", `— ${l.name}　${new Date(l.t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`, "sign"));
+    const box = el("div", ""); box.append(paper, btn("📸 存成圖片", () => openViewer(0, [letterCard(l)]), "ghost"));
+    if (l.uid === uid) box.append(
+      btn("🔁 重寄", () => { if (view && confirm("再寄一次這封信？")) { action("letter", { text: l.text }); toast("重寄了 ✉️"); } }, "ghost"),
+      btn("✏️ 改一改再寄", () => { $("letter").value = l.text; $("mail").scrollTop = 0; $("letter").focus(); }, "ghost"),
+      btn("🗑️ 收回刪除", () => { if (view && confirm("收回後，對方那邊也會刪掉。確定嗎？")) action("recall", { id: l.id }); }, "ghost"));
+    else box.append(
+      btn(stars.includes(l.id) ? "⭐ 已收藏" : "☆ 收藏", () => { toggleMark("stars", l.id); again(); }, "ghost"),
+      btn("🗑️ 刪除", () => { if (confirm("從我的信箱刪除這封信？")) { toggleMark("hidden", l.id); again(); } }, "ghost"));
     return box;
   });
-  $("letters").replaceChildren(...nodes);
+  $("letters").replaceChildren(...(nodes.length ? nodes : [el("p", "這裡還沒有信")]));
 }
 
 // ---------- 風景 ----------
@@ -825,9 +850,8 @@ chooser($("lobbyCaps"), CAPS.map(n => [n, n + " 人", "ghost"]), cap, n => cap =
 CAPS.forEach(n => $("caps").append(btn(n + " 人", () => action("cap", { n }), "ghost")));
 chooser($("modes"), Object.entries(MODES).map(([k, [title]]) => [k, title, "ghost"]), mode, k => { mode = k; $("modeDesc").textContent = MODES[k][1]; render(); });
 $("modeDesc").textContent = MODES[mode][1];
-chooser($("roundsBox"), ROUNDS.map(n => [n, n ? n + " 回合" : "♾️ 無限", "ghost"]), rounds, n => rounds = n);
+chooser($("roundsBox"), ROUNDS.map(n => [n, n + " 回合", "ghost"]), rounds, n => rounds = n);
 chooser($("secs"), SECONDS.map(n => [n, n + " 秒", "ghost"]), secs, n => secs = n);
-chooser($("sources"), Object.entries(SOURCES).map(([k, n]) => [k, n, "ghost"]), source, k => { source = k; render(); });
 $("name").value = profile.name; $("room").value = load("room", "");
 const COLORS = ["#222222","#e63946","#f77f00","#ffbe0b","#2a9d3f","#1d7fd8","#7b2cbf","#ff70a6","#8d5524"];
 chooser($("colors"), COLORS.map(c => [c, "", "color"]), color, c => { color = c; erasing = false; $("eraser").classList.remove("on"); });
@@ -842,7 +866,7 @@ $("clear").onclick = () => myDraw({ op: "clear" });
 ["👏","😂","🌸","😱","🎉","🤔"].forEach(e => $("emojis").append(btn(e, () => action("emoji", { e }), "ghost")));
 
 $("enter").onclick = enterRoom;
-$("start").onclick = () => action("start", { mode, source, cat, secs, rounds });
+$("start").onclick = () => action("start", { mode, secs, rounds });
 $("pause").onclick = () => action("pause");
 $("stop").onclick = () => confirm("要結束這場遊戲嗎？") && action("stop");
 $("exit").onclick = () => {
@@ -854,14 +878,16 @@ $("next").onclick = () => action("next");
 $("toMenu").onclick = () => action("menu");
 $("skip").onclick = () => action("skip");
 $("sendWord").onclick = () => { action("word", { word: $("word").value }); $("word").value = ""; };
-$("randomWord").onclick = () => $("word").value = pick(view.custom[cat] || Object.values(view.custom).flat());
 $("sendGuess").onclick = () => { action("guess", { text: $("guess").value }); $("guess").value = ""; };
 $("banksBtn").onclick = () => { banksOpen = !banksOpen; show("banks", banksOpen); };
 $("addBank").onclick = () => {
   if (!$("bankWords").value.trim()) return;
   action("addWords", { name: $("bankName").value, words: $("bankWords").value }); $("bankWords").value = ""; toast("已加入題庫 ✅");
 };
-$("secret").onclick = () => show("mail", true);
+$("secret").onclick = () => { show("mail", true); setTab("in"); };
+$("tabIn").onclick = () => setTab("in");
+$("tabOut").onclick = () => setTab("out");
+$("tabStar").onclick = () => setTab("star");
 $("mailClose").onclick = () => show("mail", false);
 $("sendLetter").onclick = () => {
   if (!$("letter").value.trim()) return;
@@ -879,20 +905,12 @@ $("download").onclick = () => {
   a.href = shots[page]; a.download = `2027-drawing-${page + 1}.jpg`;
   document.body.append(a); a.click(); a.remove();
 };
-// 手機支援的話，直接叫出系統的分享選單
-function cardFile() {
-  const bytes = Uint8Array.from(atob(shots[page].split(",")[1]), ch => ch.charCodeAt(0));
-  return new File([bytes], `2027-love-${page + 1}.jpg`, { type: "image/jpeg" });
-}
-$("share").onclick = () => navigator.share({ files: [cardFile()] }).catch(() => {});
-
 function openViewer(i, list = shots) {
   if (!list.length) return;
   shots = list;
   page = (i + shots.length) % shots.length;
   $("shot").src = shots[page];
   $("page").textContent = `${page + 1} / ${shots.length}`;
-  show("share", !!(navigator.canShare && navigator.canShare({ files: [cardFile()] })));
   show("viewer", true);
 }
 const onEnter = (input, button) => $(input).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $(button).click(); };
