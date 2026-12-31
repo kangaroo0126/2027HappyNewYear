@@ -245,11 +245,12 @@ const ALLOWED_ROOMS = ["0906"];          // 房間密碼
 const PREFIX = "nihua2027-v2-7k3q9x-";   // 避免跟別人撞號的代號
 const SECONDS = [30, 40, 50, 60, 90];    // 猜猜看的限時秒數
 const CHOOSE_SEC = 40;                   // 出題限時秒數
+const RELAY_SEC = 30;                    // 接力合畫每一棒的秒數
 const ROUNDS = Array.from({ length: 18 }, (_, i) => i + 3); // 回合數 3～20（一題算一回合）
 const CAPS = [2, 3, 4, 5];               // 房間人數
 const MODES = {
   guess: ["🔍 猜猜看", "一人出題並畫畫・其他人限時猜"],
-  relay: ["🤝 接力合畫", "系統隨機出題・大家每人 15 秒輪流畫"],
+  relay: ["🤝 接力合畫", "系統隨機出題・大家每人 " + RELAY_SEC + " 秒輪流畫"],
   free:  ["🎨 自由畫畫", "一塊共用畫板・不出題、不限時，一個人也能玩"]
 };
 // 接力合畫的題目（想增加就照格式往後加）
@@ -516,7 +517,7 @@ function removePlayer(id) {
   else if (S.phase === "mini" && allAnswered()) finishMini();
   else if (S.phase === "draw" && relay && S.turn === id) {
     if (--S.turns <= 0) reveal();
-    else { S.turn = S.players[i % S.players.length].uid; setTimer(10, "timeup"); syncStrokes(); }
+    else { S.turn = S.players[i % S.players.length].uid; setTimer(RELAY_SEC, "timeup"); syncStrokes(); }
   } else if (S.phase === "draw" && allGuessed()) reveal();
   sync();
 }
@@ -569,7 +570,7 @@ function startDraw(word) {
   S.used.push(norm(word));
   S.word = word; S.phase = "draw"; S.choices = [];
   S.hint = [...word].map(() => "＿"); S.hinted = [...word].length < 2;
-  if (S.mode === "relay") { S.turn = S.drawer; S.turns = S.players.length * 2; setTimer(15, "timeup"); }
+  if (S.mode === "relay") { S.turn = S.drawer; S.turns = S.players.length * 2; setTimer(RELAY_SEC, "timeup"); }
   else setTimer(S.secs, "timeup");
 }
 
@@ -577,7 +578,7 @@ function passBrush() {
   if (--S.turns <= 0) return reveal();
   const i = S.players.findIndex(p => p.uid === S.turn);
   S.turn = S.players[(i + 1) % S.players.length].uid;
-  setTimer(15, "timeup");
+  setTimer(RELAY_SEC, "timeup");
   syncStrokes();
 }
 
